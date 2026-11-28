@@ -201,7 +201,7 @@ fn sl(s: [&str; 4]) -> free::GridSlice {
 }
 
 fn rules_of(grid: &[free::GridSlice]) -> Vec<(free::FreeRule, u8, u8)> {
-    free::analyse(grid, None).0.iter().map(|f| (f.rule, f.upper, f.lower)).collect()
+    free::analyse(grid, None, &[]).0.iter().map(|f| (f.rule, f.upper, f.lower)).collect()
 }
 
 #[test]
@@ -224,4 +224,25 @@ fn free_octave_redistribution_is_not_parallel() {
     let g = [sl(["e5", "c5", "g3", "c3"]), sl(["e5", "c5", "g4", "c4"])];
     let r = rules_of(&g);
     assert!(!r.iter().any(|x| matches!(x.0, free::FreeRule::ParallelFifths | free::FreeRule::DirectFifth)), "{r:?}");
+}
+
+#[test]
+fn free_unequal_fifths_are_not_parallel_fifths() {
+    use free::FreeRule::*;
+    // A-B: G4/C4 (P5) -> F4/B3 (d5), similar motion, both moving.
+    let g = [sl(["e5", "g4", "e4", "c4"]), sl(["d5", "f4", "d4", "b3"])];
+    let r = rules_of(&g);
+    assert!(r.contains(&(UnequalFifths, 1, 3)), "{r:?}");
+    assert!(!r.iter().any(|x| x.0 == ParallelFifths), "{r:?}");
+}
+
+#[test]
+fn free_seam_counts_transitions_across_and_resets_preparation() {
+    // Same chord re-struck across a seam: transitions counted as across.
+    let g = [sl(["e5", "c5", "g3", "c3"]), sl(["f5", "d5", "a3", "d3"])];
+    let (f, t) = free::analyse(&g, None, &[0, 1]);
+    assert_eq!(t.transitions_across, t.transitions);
+    assert!(f.iter().any(|x| x.rule == free::FreeRule::ParallelFifths));
+    let (_, t0) = free::analyse(&g, None, &[]);
+    assert_eq!(t0.transitions_across, [0; 6]);
 }

@@ -24,6 +24,8 @@ pub struct GridSlice {
 pub enum FreeRule {
     ParallelFifths,
     ParallelOctaves,
+    /// P5 -> d5 or d5 -> P5 in similar motion (both voices move).
+    UnequalFifths,
     AntiparallelFifths,
     AntiparallelOctaves,
     DirectFifth,
@@ -50,9 +52,10 @@ pub enum Basis {
 }
 
 impl FreeRule {
-    pub const ALL: [FreeRule; 15] = [
+    pub const ALL: [FreeRule; 16] = [
         FreeRule::ParallelFifths,
         FreeRule::ParallelOctaves,
+        FreeRule::UnequalFifths,
         FreeRule::AntiparallelFifths,
         FreeRule::AntiparallelOctaves,
         FreeRule::DirectFifth,
@@ -71,6 +74,7 @@ impl FreeRule {
         match self {
             FreeRule::ParallelFifths => "parallel_fifths",
             FreeRule::ParallelOctaves => "parallel_octaves",
+            FreeRule::UnequalFifths => "unequal_fifths",
             FreeRule::AntiparallelFifths => "antiparallel_fifths",
             FreeRule::AntiparallelOctaves => "antiparallel_octaves",
             FreeRule::DirectFifth => "direct_fifth",
@@ -102,6 +106,7 @@ impl FreeRule {
             self,
             FreeRule::ParallelFifths
                 | FreeRule::ParallelOctaves
+                | FreeRule::UnequalFifths
                 | FreeRule::AntiparallelFifths
                 | FreeRule::AntiparallelOctaves
                 | FreeRule::DirectFifth
@@ -143,6 +148,10 @@ pub struct Tally {
     pub melodic_moves: [u32; VOICES],
     /// Leading tones followed (at the voice's next note) by the tonic in the bass.
     pub leading_tones: [u32; VOICES],
+    /// The subset of each count above that spans a phrase seam.
+    pub transitions_across: [u32; 6],
+    pub melodic_moves_across: [u32; VOICES],
+    pub leading_tones_across: [u32; VOICES],
 }
 
 impl Tally {
@@ -162,6 +171,15 @@ impl Tally {
         for (a, b) in self.leading_tones.iter_mut().zip(o.leading_tones) {
             *a += b;
         }
+        for (a, b) in self.transitions_across.iter_mut().zip(o.transitions_across) {
+            *a += b;
+        }
+        for (a, b) in self.melodic_moves_across.iter_mut().zip(o.melodic_moves_across) {
+            *a += b;
+        }
+        for (a, b) in self.leading_tones_across.iter_mut().zip(o.leading_tones_across) {
+            *a += b;
+        }
     }
 }
 
@@ -171,6 +189,16 @@ fn u32i(i: usize) -> u32 {
 
 fn is_fifth(v: Interval) -> bool {
     v.quality() == Quality::Perfect && v.simple().steps == 4
+}
+
+fn is_dim_fifth(v: Interval) -> bool {
+    v.quality() == Quality::Diminished && v.simple().steps == 4
+}
+
+fn bump(c: Option<&mut u32>) {
+    if let Some(c) = c {
+        *c += 1;
+    }
 }
 
 /// Vertical dissonance in four voices: 2nds, 7ths, augmented/diminished
@@ -206,10 +234,15 @@ fn same_class(a: Pitch, b: Pitch) -> bool {
     a.alter == b.alter && (i16::from(b.dia) - i16::from(a.dia)).rem_euclid(7) == 0
 }
 
-pub fn analyse(grid: &[GridSlice], tonic: Option<(Letter, i8)>) -> (Vec<Finding>, Tally) {
+/// `phrase[i]` is slice i's phrase number (empty = one phrase). Preparation
+/// and the start of a crossing are judged within a phrase; transitions and
+/// melodic moves that span a seam are still evaluated but counted in the
+/// `*_across` tallies so callers can report or exclude them.
+pub fn analyse(grid: &[GridSlice], tonic: Option<(Letter, i8)>, phrase: &[u32]) -> (Vec<Finding>, Tally) {
     let mut out = Vec::new();
     let mut t = Tally::default();
     let get = |i: usize| grid.get(i);
+    let ph = |i: usize| phrase.get(i).copied().unwrap_or(0);
 
     // Vertical and pairwise-motion rules.
     for (i, cur) in grid.iter().enumerate() {
@@ -220,6 +253,7 @@ pub fn analyse(grid: &[GridSlice], tonic: Option<(Letter, i8)>) -> (Vec<Finding>
             let v = Interval::between(hl, hu);
             let va = v.abs();
             let prev = i.checked_sub(1).and_then(get);
+            let same_phrase = i.checked_sub(1).is_some_and(|j| ph(j) == ph(i));
             let pu = prev.and_then(|p| p.pitch.get(uu).copied().flatten());
             let pl = prev.and_then(|p| p.pitch.get(ll).copied().flatten());
             let mk = |rule, leaps| Finding {
@@ -239,7 +273,7 @@ pub fn analyse(grid: &[GridSlice], tonic: Option<(Letter, i8)>) -> (Vec<Finding>
                     *c += 1;
                 }
                 if diss {
-                    let prepared = pu == Some(hu) || pl == Some(hl);
+                    let prepared = same_phrase && (pu == Some(hu) || pl == Some(hl));
                     out.push(mk(if prepared { FreeRule::StrongDissonancePrepared } else { FreeRule::StrongDissonanceUnprepared }, false));
                 }
             } else {
@@ -252,7 +286,7 @@ pub fn analyse(grid: &[GridSlice], tonic: Option<(Letter, i8)>) -> (Vec<Finding>
             }
             // Crossing: count the slice where it begins.
             let crossed = v.semis < 0;
-            let was_crossed = matches!((pu, pl), (Some(a), Some(b)) if a.semis() < b.semis());
+            let was_crossed = same_phrase && matches!((pu, pl), (Some(a), Some(b)) if a.semis() < b.semis());
             if crossed && !was_crossed {
                 out.push(mk(FreeRule::VoiceCrossing, false));
             }
@@ -262,8 +296,9 @@ pub fn analyse(grid: &[GridSlice], tonic: Option<(Letter, i8)>) -> (Vec<Finding>
             if !(au || al) {
                 continue;
             }
-            if let Some(c) = t.transitions.get_mut(pi) {
-                *c += 1;
+            bump(t.transitions.get_mut(pi));
+            if !same_phrase {
+                bump(t.transitions_across.get_mut(pi));
             }
             let mu = pu != hu;
             let ml = pl != hl;
@@ -289,6 +324,8 @@ pub fn analyse(grid: &[GridSlice], tonic: Option<(Letter, i8)>) -> (Vec<Finding>
                 } else if contrary {
                     out.push(mk(FreeRule::AntiparallelFifths, leaps));
                 }
+            } else if similar && ((is_fifth(v0) && is_dim_fifth(va)) || (is_dim_fifth(v0) && is_fifth(va))) {
+                out.push(mk(FreeRule::UnequalFifths, leaps));
             } else if va.is_octave_class() && v0.is_octave_class() {
                 if similar {
                     out.push(mk(FreeRule::ParallelOctaves, leaps));
@@ -332,9 +369,11 @@ pub fn analyse(grid: &[GridSlice], tonic: Option<(Letter, i8)>) -> (Vec<Finding>
                     to: [Some(p), None],
                     upper_leaps: false,
                 };
+                let across = ph(j) != ph(i);
                 if q != p {
-                    if let Some(c) = t.melodic_moves.get_mut(v) {
-                        *c += 1;
+                    bump(t.melodic_moves.get_mut(v));
+                    if across {
+                        bump(t.melodic_moves_across.get_mut(v));
                     }
                     let m = Interval::between(q, p).abs();
                     let s = m.simple().steps;
@@ -351,8 +390,9 @@ pub fn analyse(grid: &[GridSlice], tonic: Option<(Letter, i8)>) -> (Vec<Finding>
                 if let Some((lt_letter, lt_pc, t_letter, t_pc)) = lt {
                     let bass_tonic = sl.pitch.get(3).copied().flatten().is_some_and(|b| b.pc() == t_pc);
                     if v != 3 && q != p && q.letter() == lt_letter && q.pc() == lt_pc && bass_tonic {
-                        if let Some(c) = t.leading_tones.get_mut(v) {
-                            *c += 1;
+                        bump(t.leading_tones.get_mut(v));
+                        if across {
+                            bump(t.leading_tones_across.get_mut(v));
                         }
                         let resolved = p.letter() == t_letter && p.pc() == t_pc && p.semis() - q.semis() == 1;
                         if !resolved {

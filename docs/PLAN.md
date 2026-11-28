@@ -82,17 +82,31 @@ scope for now. Local proof only.
 - Editorial change: max vertical distance widened from a twelfth to two
   octaves because Fux's fig. 43 reaches a minor thirteenth.
 
-## Bach vs Fux (t176u-t178u)
+## Bach vs Fux
 
-`data/fetch-bach.sh` fetches craigsapp/bach-370-chorales @ `data/BACH_COMMIT`
-and checks `data/BACH_MANIFEST.sha256` (370 files). Licence CC BY-NC-SA 4.0:
-fetched only, gitignored, never vendored. `cargo run -p fux-harness -- bach
-[--json] [--list RULE]` parses all 370 (`fux-oracle::chorale`), reduces each to
-an attack grid (a slice at every attack in any voice; beat grid as a
-secondary check) and runs `fux-core::free::analyse` over the 6 voice pairs.
-Applied: parallel/antiparallel 5ths and 8ves (octave redistribution of the
-same sonority excluded), direct 5ths/8ves (all pairs; outer pair reported
-separately), crossing, overlap, melodic tritone/augmented/diminished,
-leading tone over a tonic bass (single home key), dissonance on/off the beat
-(prepared = held over). Not applied: species-1 no-dissonance, cadence
-formulas, unison ban, leap limits. Output: `docs/last-bach.json`.
+Full methods and results: `docs/BACH_VS_FUX.md`. `data/fetch-bach.sh` fetches
+craigsapp/bach-370-chorales @ `data/BACH_COMMIT` and verifies
+`data/BACH_MANIFEST.sha256`. The corpus is CC BY-NC-SA 4.0: fetched only,
+gitignored, never vendored.
+
+`cargo run -p fux-harness -- bach` reports three views:
+
+- **attack:** every attack and every rest onset;
+- **beat:** one slice per beat;
+- **strict:** the unchanged v0.1.0 species-1 checker on all 6 pairs.
+
+Each view shows all / within / across counts at the fermata seams, the A/B/C
+buckets (asserted to sum to the total), crossing by pair, unequal fifths, a
+minor/major melodic split and dissonance treatments.
+
+Flags:
+
+- `--split-fermatas`
+- `--receipts`
+- `--list RULE`
+- `--pair`
+- `--bucket`
+- `--view`
+- `--json`
+
+Output: `docs/last-bach.json`. Its sha256 is recorded in the study document.

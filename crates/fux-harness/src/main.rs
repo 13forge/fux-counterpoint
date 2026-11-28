@@ -179,18 +179,37 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("bach") {
         let mut root = PathBuf::from("data/bach-370");
-        let mut json = false;
-        let mut list: Option<String> = None;
+        let mut o = bach::Options::default();
         let mut it = args.iter().skip(1);
         while let Some(a) = it.next() {
             match a.as_str() {
-                "--json" => json = true,
+                "--json" => o.json = true,
+                "--split-fermatas" => o.split = true,
+                "--receipts" => o.receipts = true,
                 "--corpus" => root = it.next().map(PathBuf::from).unwrap_or(root),
-                "--list" => list = it.next().cloned(),
-                _ => {}
+                "--list" => o.list = it.next().cloned(),
+                "--pair" => o.pair = it.next().cloned(),
+                "--bucket" => match it.next().and_then(|b| bach::Bucket::parse(b)) {
+                    Some(b) => o.bucket = Some(b),
+                    None => {
+                        eprintln!("--bucket takes A, B or C");
+                        return ExitCode::from(2);
+                    }
+                },
+                "--view" => match it.next().and_then(|v| bach::View::parse(v)) {
+                    Some(v) => o.view = Some(v),
+                    None => {
+                        eprintln!("--view takes attack, beat or strict");
+                        return ExitCode::from(2);
+                    }
+                },
+                other => {
+                    eprintln!("unknown option {other}");
+                    return ExitCode::from(2);
+                }
             }
         }
-        return match bach::run(&root, json, list.as_deref()) {
+        return match bach::run(&root, &o) {
             Ok(out) => {
                 print!("{out}");
                 ExitCode::SUCCESS
@@ -202,7 +221,7 @@ fn main() -> ExitCode {
         };
     }
     if args.first().map(String::as_str) != Some("prove") {
-        eprintln!("usage: fux-harness prove [--oracle DIR] [--json] | fux-harness bach [--corpus DIR] [--json] [--list RULE]");
+        eprintln!("usage: fux-harness prove [--oracle DIR] [--json] | fux-harness bach [--corpus DIR] [--json] [--split-fermatas] [--view attack|beat|strict] [--bucket A|B|C] [--pair S-B] [--list RULE] [--receipts]");
         return ExitCode::from(2);
     }
     let mut root = PathBuf::from(std::env::var("FUX_ORACLE").unwrap_or_else(|_| "data/species".into()));
