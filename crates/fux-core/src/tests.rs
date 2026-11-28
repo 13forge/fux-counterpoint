@@ -1,0 +1,197 @@
+extern crate std;
+use crate::*;
+use alloc::vec::Vec;
+
+/// "c#4", "B-3", "f5": letter, optional # or -, octave.
+fn p(s: &str) -> Pitch {
+    let b = s.as_bytes();
+    let letter = match b.first().map(|c| c.to_ascii_lowercase()) {
+        Some(b'c') => Letter::C,
+        Some(b'd') => Letter::D,
+        Some(b'e') => Letter::E,
+        Some(b'f') => Letter::F,
+        Some(b'g') => Letter::G,
+        Some(b'a') => Letter::A,
+        _ => Letter::B,
+    };
+    let (alter, rest) = match b.get(1) {
+        Some(b'#') => (1, s.get(2..)),
+        Some(b'-') => (-1, s.get(2..)),
+        _ => (0, s.get(1..)),
+    };
+    let oct: i8 = rest.and_then(|r| r.parse().ok()).expect("octave");
+    Pitch::new(letter, oct, alter).expect("pitch")
+}
+
+fn v(s: &str) -> Voice {
+    Voice::new(s.split_whitespace().map(p).collect())
+}
+
+fn ex(cf: &str, part: CfPart, mode: Mode) -> Exercise {
+    Exercise {
+        id: "t".into(),
+        figure: "t".into(),
+        species: Species::First,
+        mode,
+        cf_part: part,
+        lead_rest: true,
+        cf: v(cf),
+        solution: None,
+    }
+}
+
+fn rules(r: Result<Proof, Vec<Refusal>>) -> Vec<Rule> {
+    match r {
+        Ok(_) => Vec::new(),
+        Err(e) => e.into_iter().map(|x| x.rule).collect(),
+    }
+}
+
+const D_CF: &str = "d4 f4 e4 d4 g4 f4 a4 g4 f4 e4 d4";
+
+#[test]
+fn intervals_are_spelled() {
+    assert_eq!(Interval::between(p("f4"), p("b4")).quality(), Quality::Augmented);
+    assert_eq!(Interval::between(p("b4"), p("f5")).quality(), Quality::Diminished);
+    assert!(Interval::between(p("d4"), p("a5")).is_perfect_consonance()); // P12
+    assert!(!Interval::between(p("d4"), p("g4")).is_consonant()); // P4
+    assert!(Interval::between(p("e4"), p("c#5")).is_consonant()); // M6
+    assert_eq!(p("c4").midi(), Some(60));
+}
+
+#[test]
+fn fux_fig5_is_accepted() {
+    // I/sp1/gap_005.krn: CF lower, Fux's counterpoint above.
+    let e = ex(D_CF, CfPart::Lower, Mode::Dorian);
+    let cp = v("a4 a4 g4 a4 b4 c5 c5 b4 d5 c#5 d5");
+    let proof = check(&e, &cp).expect("Fux fig. 5 must pass");
+    assert_eq!(proof.bars, 11);
+}
+
+#[test]
+fn parallel_fifths_refuse() {
+    let e = ex("d4 e4 f4 e4 d4", CfPart::Lower, Mode::Dorian);
+    let r = rules(check(&e, &v("a4 b4 a4 c#5 d5")));
+    assert!(r.contains(&Rule::ParallelPerfect), "{r:?}");
+}
+
+#[test]
+fn parallel_octaves_refuse() {
+    let e = ex("d4 e4 f4 e4 d4", CfPart::Lower, Mode::Dorian);
+    let r = rules(check(&e, &v("d5 e5 a4 c#5 d5")));
+    assert!(r.contains(&Rule::ParallelPerfect), "{r:?}");
+}
+
+#[test]
+fn direct_fifth_refuses_but_contrary_is_fine() {
+    let e = ex("d4 f4 g4 e4 d4", CfPart::Lower, Mode::Dorian);
+    // f4/a4 (M3) -> g4/d5 (P5), both rise: direct fifth.
+    let r = rules(check(&e, &v("d5 a4 d5 c#5 d5")));
+    assert!(r.contains(&Rule::DirectPerfect), "{r:?}");
+    // f4/d5 (M6) -> g4/d5 is oblique, not direct.
+    let r = rules(check(&e, &v("d5 d5 d5 c#5 d5")));
+    assert!(!r.contains(&Rule::DirectPerfect), "{r:?}");
+}
+
+#[test]
+fn melodic_tritone_refuses() {
+    let e = ex("d4 c4 d4 f4 e4 d4", CfPart::Lower, Mode::Dorian);
+    // f4 -> b4 in the counterpoint.
+    let r = rules(check(&e, &v("d5 e4 f4 b4 c#5 d5")));
+    assert!(r.contains(&Rule::MelodicTritone), "{r:?}");
+}
+
+#[test]
+fn dissonance_refuses() {
+    let e = ex("d4 e4 d4", CfPart::Lower, Mode::Dorian);
+    let r = rules(check(&e, &v("a4 a4 d5"))); // e4/a4 = P4
+    assert!(r.contains(&Rule::Dissonance), "{r:?}");
+}
+
+#[test]
+fn cadence_needs_m6_to_octave() {
+    let e = ex("d4 f4 e4 d4", CfPart::Lower, Mode::Dorian);
+    // penultimate e4/c5 is a minor 6th: no leading tone.
+    let r = rules(check(&e, &v("a4 a4 c5 d5")));
+    assert!(r.contains(&Rule::Cadence), "{r:?}");
+    let r = rules(check(&e, &v("a4 a4 c#5 d5")));
+    assert!(!r.contains(&Rule::Cadence), "{r:?}");
+}
+
+#[test]
+fn no_fifth_below_at_start() {
+    let e = ex("d4 e4 d4", CfPart::Upper, Mode::Dorian);
+    let r = rules(check(&e, &v("g3 c#4 d4")));
+    assert!(r.contains(&Rule::StartNotPerfect), "{r:?}");
+}
+
+#[test]
+fn compile_is_deterministic_and_passes_its_own_checker() {
+    for part in [CfPart::Lower, CfPart::Upper] {
+        let spec = CompileSpec { species: Species::First, mode: Mode::Dorian, cf_part: part, lead_rest: true, weights: Weights::DEFAULT };
+        let a = compile(&v(D_CF), &spec).expect("compiles");
+        let b = compile(&v(D_CF), &spec).expect("compiles");
+        assert_eq!(a, b);
+        let e = ex(D_CF, part, Mode::Dorian);
+        assert!(check(&e, &a).is_ok(), "{:?}", check(&e, &a));
+    }
+}
+
+#[test]
+fn other_species_refuse_not_score() {
+    let mut e = ex(D_CF, CfPart::Lower, Mode::Dorian);
+    e.species = Species::Third;
+    assert_eq!(rules(check(&e, &v(D_CF))), [Rule::Unsupported]);
+}
+
+const C_CF: &str = "c4 e4 f4 g4 e4 a4 g4 e4 f4 e4 d4 c4";
+const C_FUX2: &str = "g4 c5 b4 a4 d5 b4 a4 g4 b4 c5 d5 e5 d5 c5 b4 a4 b4 c5 g4 a4 b4 c5";
+
+#[test]
+fn species2_fux_fig44_is_accepted() {
+    let mut e = ex(C_CF, CfPart::Lower, Mode::Ionian);
+    e.species = Species::Second;
+    assert!(check(&e, &v(C_FUX2)).is_ok(), "{:?}", check(&e, &v(C_FUX2)));
+}
+
+#[test]
+fn species2_downbeat_dissonance_refuses() {
+    let mut e = ex(C_CF, CfPart::Lower, Mode::Ionian);
+    e.species = Species::Second;
+    // bar 2 downbeat: d5 over e4 is a minor seventh.
+    let r = rules(check(&e, &v("g4 d5 b4 a4 d5 b4 a4 g4 b4 c5 d5 e5 d5 c5 b4 a4 b4 c5 g4 a4 b4 c5")));
+    assert!(r.contains(&Rule::Dissonance), "{r:?}");
+}
+
+#[test]
+fn species2_upbeat_dissonance_must_pass_by_step() {
+    let mut e = ex(C_CF, CfPart::Lower, Mode::Ionian);
+    e.species = Species::Second;
+    // a4 over g4 is a dissonant upbeat; it is left by a leap (a4 -> c5), not a step.
+    let r = rules(check(&e, &v("g4 c5 b4 a4 d5 b4 a4 c5 b4 c5 d5 e5 d5 c5 b4 a4 b4 c5 g4 a4 b4 c5")));
+    assert!(r.contains(&Rule::BadPassing), "{r:?}");
+}
+
+#[test]
+fn species2_parallel_downbeat_octaves_refuse() {
+    let mut e = ex("c4 d4 c4 d4 c4", CfPart::Lower, Mode::Ionian);
+    e.species = Species::Second;
+    // downbeats c5 (P8 over c4) then d5 (P8 over d4): octaves on successive downbeats.
+    let r = rules(check(&e, &v("g4 d5 f5 c5 e5 f5 a4 c5")));
+    assert!(r.contains(&Rule::ParallelPerfect), "{r:?}");
+}
+
+#[test]
+fn species2_compile_passes_its_own_checker() {
+    for part in [CfPart::Lower, CfPart::Upper] {
+        for lead_rest in [true, false] {
+            let spec = CompileSpec { species: Species::Second, mode: Mode::Ionian, cf_part: part, lead_rest, weights: Weights::DEFAULT };
+            let a = compile(&v(C_CF), &spec).expect("compiles");
+            assert_eq!(a, compile(&v(C_CF), &spec).expect("compiles"));
+            let mut e = ex(C_CF, part, Mode::Ionian);
+            e.species = Species::Second;
+            e.lead_rest = lead_rest;
+            assert!(check(&e, &a).is_ok(), "{:?} {:?}", part, check(&e, &a));
+        }
+    }
+}

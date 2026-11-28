@@ -1,0 +1,15 @@
+[package]
+name = "fux-oracle"
+description = "Reader for the MarkGotham/species Humdrum **kern corpus"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+fux-core = { path = "../fux-core" }
+
+[lints]
+workspace = true

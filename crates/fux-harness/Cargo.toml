@@ -1,0 +1,16 @@
+[package]
+name = "fux-harness"
+description = "One-command proof: exact-match and rule-compliance against the Fux oracle"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+fux-core = { path = "../fux-core" }
+fux-oracle = { path = "../fux-oracle" }
+
+[lints]
+workspace = true
