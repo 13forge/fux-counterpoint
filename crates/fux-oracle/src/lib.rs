@@ -3,6 +3,8 @@
 //! other files are parsed for metadata and reported as out of scope.
 #![forbid(unsafe_code)]
 
+pub mod chorale;
+
 use fux_core::{CfPart, Exercise, Letter, Mode, Pitch, Species, Voice};
 
 #[derive(Clone, Debug, PartialEq, Eq)]

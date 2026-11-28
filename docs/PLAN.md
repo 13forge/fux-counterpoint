@@ -81,3 +81,18 @@ scope for now. Local proof only.
 - Mutation test: every note of every clean oracle solution moved +-1/+-2 steps.
 - Editorial change: max vertical distance widened from a twelfth to two
   octaves because Fux's fig. 43 reaches a minor thirteenth.
+
+## Bach vs Fux (t176u-t178u)
+
+`data/fetch-bach.sh` fetches craigsapp/bach-370-chorales @ `data/BACH_COMMIT`
+and checks `data/BACH_MANIFEST.sha256` (370 files). Licence CC BY-NC-SA 4.0:
+fetched only, gitignored, never vendored. `cargo run -p fux-harness -- bach
+[--json] [--list RULE]` parses all 370 (`fux-oracle::chorale`), reduces each to
+an attack grid (a slice at every attack in any voice; beat grid as a
+secondary check) and runs `fux-core::free::analyse` over the 6 voice pairs.
+Applied: parallel/antiparallel 5ths and 8ves (octave redistribution of the
+same sonority excluded), direct 5ths/8ves (all pairs; outer pair reported
+separately), crossing, overlap, melodic tritone/augmented/diminished,
+leading tone over a tonic bass (single home key), dissonance on/off the beat
+(prepared = held over). Not applied: species-1 no-dissonance, cadence
+formulas, unison ban, leap limits. Output: `docs/last-bach.json`.

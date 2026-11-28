@@ -10,6 +10,7 @@ extern crate alloc;
 
 pub mod check;
 pub mod compile;
+pub mod free;
 pub mod pitch;
 pub mod rules;
 

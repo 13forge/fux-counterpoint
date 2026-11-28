@@ -195,3 +195,33 @@ fn species2_compile_passes_its_own_checker() {
         }
     }
 }
+
+fn sl(s: [&str; 4]) -> free::GridSlice {
+    free::GridSlice { pitch: s.map(|x| Some(p(x))), attack: [true; 4], on_beat: true }
+}
+
+fn rules_of(grid: &[free::GridSlice]) -> Vec<(free::FreeRule, u8, u8)> {
+    free::analyse(grid, None).0.iter().map(|f| (f.rule, f.upper, f.lower)).collect()
+}
+
+#[test]
+fn free_parallel_and_antiparallel_fifths() {
+    use free::FreeRule::*;
+    // T-B: G3/C3 -> A3/D3 is parallel fifths; S-A / S-T etc. are sixths/thirds.
+    let g = [sl(["e5", "c5", "g3", "c3"]), sl(["f5", "d5", "a3", "d3"])];
+    let r = rules_of(&g);
+    assert!(r.contains(&(ParallelFifths, 2, 3)), "{r:?}");
+    // Contrary fifths: T up a fourth, B down a fifth, P5 -> P12.
+    let g = [sl(["e5", "c5", "g3", "c3"]), sl(["e5", "c5", "c4", "f2"])];
+    let r = rules_of(&g);
+    assert!(r.contains(&(AntiparallelFifths, 2, 3)), "{r:?}");
+    assert!(!r.iter().any(|x| x.0 == ParallelFifths));
+}
+
+#[test]
+fn free_octave_redistribution_is_not_parallel() {
+    // Both voices leap an octave: same pitch classes, not consecutive fifths.
+    let g = [sl(["e5", "c5", "g3", "c3"]), sl(["e5", "c5", "g4", "c4"])];
+    let r = rules_of(&g);
+    assert!(!r.iter().any(|x| matches!(x.0, free::FreeRule::ParallelFifths | free::FreeRule::DirectFifth)), "{r:?}");
+}

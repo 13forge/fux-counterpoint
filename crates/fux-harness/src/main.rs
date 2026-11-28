@@ -5,6 +5,7 @@
 //! the clock, the thread count or a random seed.
 #![forbid(unsafe_code)]
 
+mod bach;
 mod fit;
 mod mutate;
 
@@ -176,8 +177,32 @@ fn build(label: &'static str, items: Vec<Item>) -> Report {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("bach") {
+        let mut root = PathBuf::from("data/bach-370");
+        let mut json = false;
+        let mut list: Option<String> = None;
+        let mut it = args.iter().skip(1);
+        while let Some(a) = it.next() {
+            match a.as_str() {
+                "--json" => json = true,
+                "--corpus" => root = it.next().map(PathBuf::from).unwrap_or(root),
+                "--list" => list = it.next().cloned(),
+                _ => {}
+            }
+        }
+        return match bach::run(&root, json, list.as_deref()) {
+            Ok(out) => {
+                print!("{out}");
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::from(2)
+            }
+        };
+    }
     if args.first().map(String::as_str) != Some("prove") {
-        eprintln!("usage: fux-harness prove [--oracle DIR] [--json]");
+        eprintln!("usage: fux-harness prove [--oracle DIR] [--json] | fux-harness bach [--corpus DIR] [--json] [--list RULE]");
         return ExitCode::from(2);
     }
     let mut root = PathBuf::from(std::env::var("FUX_ORACLE").unwrap_or_else(|_| "data/species".into()));
