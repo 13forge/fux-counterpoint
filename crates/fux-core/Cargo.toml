@@ -1,0 +1,12 @@
+[package]
+name = "fux-core"
+description = "Refuse-first species counterpoint checker and compiler (integer-only, no unsafe)"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

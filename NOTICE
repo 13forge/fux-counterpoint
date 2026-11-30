@@ -1,0 +1,22 @@
+fux-counterpoint
+Copyright (c) 2026 Sean Everett Morin | 13forge | 2748684 Alberta LTD.
+
+This work is licensed under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International License
+(CC BY-NC-SA 4.0). The full legal code is in LICENSE.
+
+Oracle attribution (fetched, not vendored)
+-----------------------------------------
+The Fux Gradus ad Parnassum exercises and solutions used by the proof
+harness come from the MarkGotham/species corpus
+(https://github.com/MarkGotham/species), a digital encoding of Johann
+Joseph Fux, Gradus ad Parnassum (Vienna: Joannis Petri van Ghelen, 1725).
+
+The corpus file corpus.json states that the scores are CC0 1.0 Universal
+(Public Domain): "Mark Gotham and FourScoreAndMore.org waive all rights
+to this document." The corpus README credits Jay Wilson for the initial
+transcriptions, with subsequent annotation, analysis and code by Mark
+Gotham. The corpus's own code is MIT-licensed; this repository does not
+copy that code and does not vendor the kern files. Run data/fetch.sh to
+obtain the scores at the pinned commit recorded in data/ORACLE_COMMIT,
+verified against data/MANIFEST.sha256.

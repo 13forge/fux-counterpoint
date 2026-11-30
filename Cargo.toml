@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = ["crates/fux-core", "crates/fux-oracle", "crates/fux-harness"]
+
+[workspace.package]
+version = "0.1.0"
+authors = ["Sean Everett Morin"]
+edition = "2021"
+# Code is written to this MSRV (no post-1.75 APIs). Tested on rustc 1.100.1.
+rust-version = "1.75"
+license = "CC-BY-NC-SA-4.0"
+# Prevents accidental crates.io publishes until a destination is chosen.
+publish = false
+# repository = ""  # unset: publish destination is not confirmed yet
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+indexing_slicing = "deny"
+float_arithmetic = "deny"
+unwrap_used = "deny"
+
+# `cargo run -p fux-harness -- prove` fits and mutates thousands of lines;
+# optimised dev builds keep it to seconds. Overflow checks stay on.
+[profile.dev]
+opt-level = 3
+overflow-checks = true
+debug = false
