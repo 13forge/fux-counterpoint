@@ -20,7 +20,7 @@
 - CF octave variants exist (README table); compare by exact spelled pitch.
 
 ## 2. v0 scope
-In: species 1, two voices, CF in either voice, modes d e f g a (c accepted
+In (0.2.0 adds species 4, section 7): species 1, two voices, CF in either voice, modes d e f g a (c accepted
 as input, no oracle answer). Stretch: species 2 (12 Part I exercises).
 Out: soft musicality, other species, 3-4 voices, other oracles, user DSL,
 real-time generation beyond the demo, conductor integration.
@@ -32,7 +32,7 @@ a row, both voices moving, any direction), direct_perfect (similar motion into
 P5/P8, including from another perfect), mid_unison, voice_crossing, voice_overlap, melodic_tritone,
 forbidden_leap (7th, M6, falling m6, augmented/diminished, > octave),
 out_of_mode (white keys + the mode's own ficta: Dorian C# and B-flat,
-Lydian B-flat, Mixolydian F#, Aeolian F# and G#), repeated_note (species 2), too_far_apart (> P12,
+Lydian B-flat, Mixolydian F#, Aeolian F# and G#), repeated_note (species 2 and 4), bad_suspension (species 4), too_far_apart (> P12,
 editorial), cadence (M6 -> 8ve expanding or m3 -> unison contracting, both by step).
 
 Metrics (integer fractions + basis points):
@@ -83,8 +83,50 @@ scope for now. Local proof only.
 - 0.1.1: three holes closed, each with a test: similar motion between a fifth
   and an octave, accidentals outside the mode's own ficta, and a repeated
   half note in species 2. No Fux solution trips any of them.
+- 0.2.0: species 4 (section 7).
 - Editorial change: max vertical distance widened from a twelfth to two
   octaves because Fux's fig. 43 reaches a minor thirteenth.
+
+## 7. Species 4 (0.2.0)
+
+Scope: the 6 Part I exercises, figs 73-78. A counterpoint is half notes with an
+opening half rest, as in species 2; a tie is the same pitch on an upbeat and
+the next downbeat. The kern reader already yields that, one token per half.
+
+Rules added to the shared checker:
+
+- Every upbeat is consonant.
+- A downbeat may be dissonant only if it is tied (a suspension). It must then
+  step down, never into a unison and, below the cantus, never from a seventh
+  into an octave (`bad_suspension`).
+- A downbeat that is not tied is a broken ligature and must be consonant.
+- Octaves on successive upbeats with a suspension between them (8-9-8) are
+  `parallel_perfect`. Fifths in that pattern are allowed. Octaves joined by a
+  consonant tie are allowed too, because Fux writes them (figs 75, 77).
+- A unison is allowed on an upbeat (fig. 73, bar 5), not on a downbeat.
+- A note repeats only as a tie; twice inside one bar is `repeated_note`.
+
+Compiler: one new feature, `untied`, counts broken ligatures so the weights
+can prefer syncopation. Ties do not count as `repeat`.
+
+Oracle: 4 of 6 pass as written. Fig. 75 (falling minor sixth, a crossing) and
+fig. 78 (a crossing with a second falling to a unison) are listed exceptions.
+
+### The 5-6-5 question
+
+Two earlier drafts of this study, each with its own solver, reported that an
+unbroken fourth-species line on Fux's Dorian cantus (fig. 73, counterpoint
+above) cannot avoid fifths on successive upbeats. `prove` now counts this
+exactly, per exercise, and `fux-core` pins it in a test:
+
+| Range of the counterpoint | Unbroken lines | Of those, no fifths on successive upbeats |
+|---|---|---|
+| D4-F5 (the drafts' range) | 3 | 0 |
+| two octaves above the cantus (this checker) | 512 | 158 |
+
+So the claim holds inside D4-F5 and only there: the chain is forced by the
+narrow range, not by the cantus alone. Fux's own fig. 73 does neither; it
+breaks the ligature once (bars 5-6) and stays inside D4-F5.
 
 ## Bach vs Fux
 

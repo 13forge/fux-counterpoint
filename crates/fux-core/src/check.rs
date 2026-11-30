@@ -1,9 +1,14 @@
-//! Species 1 and 2 checker. Collects every refusal; accepts only with zero.
+//! Species 1, 2 and 4 checker. Collects every refusal; accepts only with zero.
 //!
 //! Slots: species 1 has one counterpoint note per bar (slot = bar). Species 2
-//! has two half notes per bar and a final whole note: slots 0..=2n-2 (or
-//! 1..=2n-2 after an opening half rest). Slot s sits over cantus bar s/2;
+//! and 4 have two half notes per bar and a final whole note: slots 0..=2n-2
+//! (or 1..=2n-2 after an opening half rest). Slot s sits over cantus bar s/2;
 //! even slots are downbeats.
+//!
+//! Species 4 writes a tie as the same pitch on an upbeat and the next
+//! downbeat. A tied downbeat may be dissonant (a suspension) if it then steps
+//! down to a consonance. A downbeat that is not tied is a broken ligature and
+//! must be consonant.
 
 use crate::pitch::{Interval, Motion, Pitch, Quality};
 use crate::rules::{Refusal, Rule};
@@ -36,26 +41,33 @@ impl Ctx<'_> {
     pub fn second(&self) -> bool {
         self.species == Species::Second
     }
+    pub fn fourth(&self) -> bool {
+        self.species == Species::Fourth
+    }
+    /// Two half notes per bar (species 2 and 4).
+    pub fn halves(&self) -> bool {
+        self.second() || self.fourth()
+    }
     pub fn first(&self) -> usize {
-        usize::from(self.second() && self.lead_rest)
+        usize::from(self.halves() && self.lead_rest)
     }
     pub fn last(&self) -> usize {
         let n = self.cf.len();
-        if self.second() {
+        if self.halves() {
             (2 * n).saturating_sub(2)
         } else {
             n.saturating_sub(1)
         }
     }
     pub fn bar(&self, s: usize) -> usize {
-        if self.second() {
+        if self.halves() {
             s / 2
         } else {
             s
         }
     }
     pub fn downbeat(&self, s: usize) -> bool {
-        !self.second() || s % 2 == 0
+        !self.halves() || s % 2 == 0
     }
     pub fn cf_at(&self, s: usize) -> Option<Pitch> {
         self.cf.get(self.bar(s))
@@ -110,7 +122,10 @@ pub(crate) fn slot_refusals(c: &Ctx<'_>, s: usize, p2: Option<Pitch>, p1: Option
     if v.abs().semis > MAX_APART_SEMIS {
         out.push(Refusal::new(Rule::TooFarApart, b, Some(v), "more than two octaves"));
     }
-    if down && !v.is_consonant() {
+    // Species 4: a tie is the upbeat's pitch held over the barline.
+    let tied = c.fourth() && down && !first && !last && p1 == Some(cur);
+    let may_clash = if c.fourth() { tied } else { !down };
+    if !may_clash && !v.is_consonant() {
         out.push(Refusal::new(Rule::Dissonance, b, Some(v), "vertical dissonance"));
     }
     if first {
@@ -122,7 +137,8 @@ pub(crate) fn slot_refusals(c: &Ctx<'_>, s: usize, p2: Option<Pitch>, p1: Option
     if last && !v.is_octave_class() {
         out.push(Refusal::new(Rule::EndNotOctave, b, Some(v), "last interval"));
     }
-    if !first && !last && v.abs().semis == 0 {
+    // Species 4 may touch a unison on the upbeat (Fux fig. 73, bar 5).
+    if !first && !last && v.abs().semis == 0 && (down || !c.fourth()) {
         out.push(Refusal::new(Rule::MidUnison, b, Some(v), "unison mid-line"));
     }
 
@@ -140,6 +156,37 @@ pub(crate) fn slot_refusals(c: &Ctx<'_>, s: usize, p2: Option<Pitch>, p1: Option
                         out.push(Refusal::new(Rule::BadPassing, bar16(c.bar(sp)), Some(Interval::between(l1, h1)), "dissonant upbeat"));
                     }
                 }
+            }
+        }
+    }
+
+    // Species 4: a dissonant downbeat (a suspension) resolves down by step,
+    // never into a unison and, below the cantus, never from a seventh into an octave.
+    if let (Some(q1), true, false) = (p1, c.fourth(), down) {
+        if let Some(cf1) = s.checked_sub(1).and_then(|t| c.cf_at(t)) {
+            let (l1, h1) = c.sides(cf1, q1);
+            let sus = Interval::between(l1, h1);
+            if !sus.is_consonant() {
+                let step_down = i16::from(q1.dia) - i16::from(cur.dia) == 1;
+                let bad_goal = v.abs().semis == 0 || (c.cf_part == CfPart::Upper && v.is_octave_class());
+                if !step_down || bad_goal {
+                    out.push(Refusal::new(Rule::BadSuspension, bar16(c.bar(s)), Some(sus), "suspension not resolved"));
+                }
+            }
+        }
+    }
+
+    // Species 4: octaves on successive upbeats with a suspension between them
+    // (8-9-8) are parallel octaves in disguise. Fifths in that pattern are
+    // allowed, and so are octaves joined by a consonant tie (Fux figs 75, 77).
+    if c.fourth() && !down {
+        if let (Some(q2), Some(cf2), Some(q1), Some(cf1)) = (p2, s.checked_sub(2).and_then(|t| c.cf_at(t)), p1, s.checked_sub(1).and_then(|t| c.cf_at(t))) {
+            let (l2, h2) = c.sides(cf2, q2);
+            let (l1, h1) = c.sides(cf1, q1);
+            let moved = !matches!(Motion::of(l2, lo, h2, hi), Motion::Static | Motion::Oblique);
+            let suspended = !Interval::between(l1, h1).is_consonant();
+            if moved && suspended && v.is_octave_class() && Interval::between(l2, h2).is_octave_class() {
+                out.push(Refusal::new(Rule::ParallelPerfect, b, Some(v), "octaves on successive upbeats"));
             }
         }
     }
@@ -167,7 +214,8 @@ pub(crate) fn slot_refusals(c: &Ctx<'_>, s: usize, p2: Option<Pitch>, p1: Option
     }
 
     // Species 2 moves in half notes: the same note twice is a tie, not a line.
-    if c.second() && q1 == cur {
+    // Species 4 repeats a note only as a tie, from an upbeat into a downbeat.
+    if q1 == cur && (c.second() || (c.fourth() && !down)) {
         out.push(Refusal::new(Rule::RepeatedNote, b, None, "note repeated"));
     }
 
@@ -208,7 +256,7 @@ pub(crate) fn slot_refusals(c: &Ctx<'_>, s: usize, p2: Option<Pitch>, p1: Option
 pub fn expected_len(species: Species, n: usize, lead_rest: bool) -> Option<usize> {
     match species {
         Species::First if n >= 2 => Some(n),
-        Species::Second if n >= 3 => Some(2 * n - 1 - usize::from(lead_rest)),
+        Species::Second | Species::Fourth if n >= 3 => Some(2 * n - 1 - usize::from(lead_rest)),
         _ => None,
     }
 }
@@ -216,8 +264,8 @@ pub fn expected_len(species: Species, n: usize, lead_rest: bool) -> Option<usize
 /// Check a counterpoint against an exercise's cantus firmus.
 pub fn check(ex: &Exercise, cp: &Voice) -> Result<Proof, Vec<Refusal>> {
     let mut out = Vec::new();
-    if !matches!(ex.species, Species::First | Species::Second) {
-        out.push(Refusal::new(Rule::Unsupported, 0, None, "v0 checks species 1 and 2 only"));
+    if !matches!(ex.species, Species::First | Species::Second | Species::Fourth) {
+        out.push(Refusal::new(Rule::Unsupported, 0, None, "checks species 1, 2 and 4 only"));
         return Err(out);
     }
     let n = ex.cf.len();

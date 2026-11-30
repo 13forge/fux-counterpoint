@@ -1,6 +1,6 @@
-# fux-counterpoint 0.1.1
+# fux-counterpoint 0.2.0
 
-A refuse-first compiler for Fux first- and second-species counterpoint.
+A refuse-first compiler for Fux first-, second- and fourth-species counterpoint.
 It either produces a line that passes every hard rule or it refuses and
 names the rule, the bar and the interval. Prohibitions are never scored
 softly.
@@ -19,7 +19,7 @@ cargo run -p fux-harness -- prove          # text
 cargo run -p fux-harness -- prove --json   # machine-readable
 ```
 
-The crates are versioned together at 0.1.1 through the Cargo workspace.
+The crates are versioned together at 0.2.0 through the Cargo workspace.
 `publish = false` is set so they cannot be uploaded to crates.io by
 accident; a destination has not been chosen yet.
 

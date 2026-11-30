@@ -1,5 +1,5 @@
 //! Reader for the MarkGotham/species corpus (Humdrum **kern, the corpus's
-//! version of record). v0 turns two-voice species-1 files into `Exercise`s;
+//! version of record). Two-voice species 1, 2 and 4 files become `Exercise`s;
 //! other files are parsed for metadata and reported as out of scope.
 #![forbid(unsafe_code)]
 
@@ -152,7 +152,8 @@ impl KernScore {
         let species = match self.meta.species.as_slice() {
             [1] => Species::First,
             [2] => Species::Second,
-            _ => return Err(OracleError::Unsupported("species other than 1 or 2")),
+            [4] => Species::Fourth,
+            _ => return Err(OracleError::Unsupported("species other than 1, 2 or 4")),
         };
         if self.spines.len() != 2 {
             return Err(OracleError::Unsupported("more than two voices"));
@@ -179,7 +180,9 @@ impl KernScore {
                 }
             }
             _ => {
-                // Half rest, then half notes, then one closing whole note.
+                // Half rest, then half notes, then one closing whole note. Each
+                // half of a species-4 tie is its own token, so a tie reads as
+                // the same pitch twice.
                 let (body, tail) = cp_s.notes.split_at(cp_s.notes.len().saturating_sub(1));
                 let rest_ok = !cp_s.lead_rest || cp_s.lead_rest_dur == 2;
                 let ok = n >= 3
@@ -188,7 +191,7 @@ impl KernScore {
                     && tail.first().is_some_and(|(d, _)| *d == 1)
                     && cp_s.notes.len() == 2 * n - 1 - usize::from(cp_s.lead_rest);
                 if !ok {
-                    return Err(OracleError::Unsupported("species 2 rhythm is not [rest] + halves + whole"));
+                    return Err(OracleError::Unsupported("rhythm is not [rest] + halves + whole"));
                 }
             }
         }

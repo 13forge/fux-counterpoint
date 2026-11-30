@@ -1,8 +1,8 @@
 # Bach vs Fux: Fux's prohibitions measured on the 370 four-part chorales
 
 Sean Everett Morin | 13forge | 2748684 Alberta LTD.
-Study code: `fux-counterpoint`, release 0.1.1. The strict view uses the 0.1.1
-`fux-core` checker, which also refuses similar motion between a fifth and an
+Study code: `fux-counterpoint`, release 0.2.0. The strict view uses the
+`fux-core` checker as of 0.1.1, which also refuses similar motion between a fifth and an
 octave (0.1.0 let it pass). That raises strict direct_perfect only; every
 other number is as first published.
 
@@ -275,11 +275,12 @@ surface by passing or neighbour notes (section 5.4).
 | too_far_apart | 0 | 2754 | 13 | 2767 | 23.60 |
 | cadence | 0 | 3312 | 3 | 3315 | 29.10 |
 | repeated_note | 0 | 0 | 0 | 0 | 0.00 |
+| bad_suspension | 0 | 0 | 0 | 0 | 0.00 |
 | **TOTAL** | **11287** | **33357** | **3176** | **47820** | A+B+C = total ✔ |
 
 Rates are per 1000 pair beats (for vertical rules) or per 1000 pair-beat
-transitions (for transition rules). repeated_note is a second-species rule
-and cannot fire here. The strict-A and attack-A totals are summed from
+transitions (for transition rules). repeated_note and bad_suspension are
+second- and fourth-species rules and cannot fire here. The strict-A and attack-A totals are summed from
 different rules on different grids and are not comparable.
 
 B by reason:
@@ -469,9 +470,9 @@ contains no timestamps, no map with unstable order and no floats in
 
 | Output | sha256 |
 |---|---|
-| `docs/last-bach.json` | `f511607bd05b2a8260cdd59ba9a7f9b0127af5071fc14bf16d9fe1b42786a426` |
+| `docs/last-bach.json` | `d204e503ab5eab6589be5efd558f95f29442bbe7bcc82cadbed326f75706e82b` |
 | `bach --receipts` (105759 lines) | `320cb93c4479b708981eac647c74c58d45b969d4b88f224b2b768dd0f8e50a16` |
-| `bach --split-fermatas --json` | `a677f18419972bd77b9ec899b2ad54c43c5b075e5393e8284f615c315d7e72e5` |
+| `bach --split-fermatas --json` | `14dbf6c41f76df6624e0ec5f71effbe0924230211c301250471999eb1f652711` |
 
 All three hashes were taken with rustc 1.100.1 on the pinned corpus.
 

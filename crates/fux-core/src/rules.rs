@@ -6,7 +6,7 @@ use crate::pitch::Interval;
 pub enum Rule {
     /// Input shape is wrong (voices of different length, empty, etc.).
     Shape,
-    /// Species/voice-count outside v0 (species 1, two voices).
+    /// Species or voice count outside scope (species 1, 2 and 4, two voices).
     Unsupported,
     /// The compiler has no answer yet / found none.
     NotImplemented,
@@ -25,12 +25,15 @@ pub enum Rule {
     Cadence,
     /// Species 2: an upbeat dissonance that is not a stepwise passing tone.
     BadPassing,
-    /// Species 2: the same note twice in a row.
+    /// Species 2: the same note twice in a row. Species 4: the same note
+    /// twice inside one bar.
     RepeatedNote,
+    /// Species 4: a tied dissonance that does not resolve down by step.
+    BadSuspension,
 }
 
 impl Rule {
-    pub const ALL_HARD: [Rule; 15] = [
+    pub const ALL_HARD: [Rule; 16] = [
         Rule::StartNotPerfect,
         Rule::EndNotOctave,
         Rule::Dissonance,
@@ -46,6 +49,7 @@ impl Rule {
         Rule::Cadence,
         Rule::BadPassing,
         Rule::RepeatedNote,
+        Rule::BadSuspension,
     ];
     /// Stable machine code (used in JSON and by the demo DSL).
     pub const fn code(self) -> &'static str {
@@ -68,13 +72,14 @@ impl Rule {
             Rule::Cadence => "cadence",
             Rule::BadPassing => "bad_passing",
             Rule::RepeatedNote => "repeated_note",
+            Rule::BadSuspension => "bad_suspension",
         }
     }
     /// Plain-language label, shown first in any UI.
     pub const fn plain(self) -> &'static str {
         match self {
             Rule::Shape => "The two lines are not the same length",
-            Rule::Unsupported => "Only first and second species, two voices, for now",
+            Rule::Unsupported => "Only first, second and fourth species, two voices, for now",
             Rule::NotImplemented => "No answer from the compiler yet",
             Rule::StartNotPerfect => "Must start on a unison, fifth or octave (no fifth below the cantus)",
             Rule::EndNotOctave => "Must end on a unison or octave",
@@ -89,7 +94,8 @@ impl Rule {
             Rule::OutOfMode => "A note outside the mode and its allowed sharps/flat",
             Rule::TooFarApart => "Voices more than two octaves apart",
             Rule::BadPassing => "A dissonant half note must be a passing note: stepwise in and out, same direction",
-            Rule::RepeatedNote => "Second species: the same note twice in a row",
+            Rule::RepeatedNote => "The same note twice in a row (fourth species: except as a tie over the barline)",
+            Rule::BadSuspension => "A tied dissonance must step down to a consonance, not to a unison or (below the cantus) an octave",
             Rule::Cadence => "Cadence must be major 6th to octave or minor 3rd to unison, by contrary step",
         }
     }
