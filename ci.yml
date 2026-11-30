@@ -1,0 +1,28 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      - name: Tests
+        run: cargo test --workspace
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Fetch pinned corpora (sha256-checked)
+        run: ./data/fetch.sh && ./data/fetch-bach.sh
+      - name: Proof output matches the recorded receipt
+        run: cargo run -q -p fux-harness -- prove --json | cmp - docs/last-prove.json
+      - name: Bach study output matches the recorded receipt
+        run: cargo run -q -p fux-harness -- bach --json | cmp - docs/last-bach.json
