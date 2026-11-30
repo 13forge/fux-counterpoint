@@ -86,7 +86,7 @@ impl Rule {
             Rule::Dissonance => "Every note must sound consonant against the cantus",
             Rule::ParallelPerfect => "Two fifths or two octaves in a row",
             Rule::DirectPerfect => "Both voices move the same way into a fifth or octave",
-            Rule::MidUnison => "Unison only at the start or end",
+            Rule::MidUnison => "A unison mid-line only on a weak beat",
             Rule::VoiceCrossing => "The voices cross",
             Rule::VoiceOverlap => "A voice jumps past where the other just was",
             Rule::MelodicTritone => "A melodic tritone leap",

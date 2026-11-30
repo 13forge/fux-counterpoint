@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "fux-core"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "fux-harness"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fux-core",
  "fux-oracle",
@@ -16,7 +16,7 @@ dependencies = [
 
 [[package]]
 name = "fux-oracle"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fux-core",
 ]

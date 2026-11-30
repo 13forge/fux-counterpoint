@@ -1,7 +1,7 @@
 # Bach vs Fux: Fux's prohibitions measured on the 370 four-part chorales
 
 Sean Everett Morin | 13forge | 2748684 Alberta LTD.
-Study code: `fux-counterpoint`, release 0.2.0. The strict view uses the
+Study code: `fux-counterpoint`, release 0.2.1. The strict view uses the
 `fux-core` checker as of 0.1.1, which also refuses similar motion between a fifth and an
 octave (0.1.0 let it pass). That raises strict direct_perfect only; every
 other number is as first published.
@@ -470,9 +470,9 @@ contains no timestamps, no map with unstable order and no floats in
 
 | Output | sha256 |
 |---|---|
-| `docs/last-bach.json` | `d204e503ab5eab6589be5efd558f95f29442bbe7bcc82cadbed326f75706e82b` |
+| `docs/last-bach.json` | `556f3dd2f3bed70db14249cc56971d14a883aa251d83aa38a7a9e058e9bf1f2d` |
 | `bach --receipts` (105759 lines) | `320cb93c4479b708981eac647c74c58d45b969d4b88f224b2b768dd0f8e50a16` |
-| `bach --split-fermatas --json` | `14dbf6c41f76df6624e0ec5f71effbe0924230211c301250471999eb1f652711` |
+| `bach --split-fermatas --json` | `808d0f17174c4a404b6bfe436f1ba9a93c0f1931363412cb40717333b2484685` |
 
 All three hashes were taken with rustc 1.100.1 on the pinned corpus.
 
