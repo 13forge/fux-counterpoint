@@ -29,7 +29,7 @@ Hard rules (each a refusal; `Rule` codes):
 start_not_perfect (P1/P5/P8, no 5th below CF), end_not_octave, dissonance
 (P4 counts as dissonant), parallel_perfect (two 5ths or two 8ves/unisons in
 a row, both voices moving, any direction), direct_perfect (similar motion into
-P5/P8, including from another perfect), mid_unison, voice_crossing, voice_overlap, melodic_tritone,
+P5/P8, including from another perfect), mid_unison (downbeats only), voice_crossing, voice_overlap, melodic_tritone,
 forbidden_leap (7th, M6, falling m6, augmented/diminished, > octave),
 out_of_mode (white keys + the mode's own ficta: Dorian C# and B-flat,
 Lydian B-flat, Mixolydian F#, Aeolian F# and G#), repeated_note (species 2 and 4), bad_suspension (species 4), too_far_apart (> P12,
@@ -84,6 +84,13 @@ scope for now. Local proof only.
   and an octave, accidentals outside the mode's own ficta, and a repeated
   half note in species 2. No Fux solution trips any of them.
 - 0.2.0: species 4 (section 7).
+- 0.2.1: two species-2 rules brought into line with Fux's own lines. A unison
+  mid-line is refused on the downbeat only (he writes it on the upbeat in figs
+  36, 39 and 42). Perfects on successive downbeats are refused unless the
+  upbeat between them is reached by a leap larger than a third (figs 36, 40
+  and 42, each with a fourth). Species 2 accepted as written: 6/12 -> 8/12.
+  The leap allowance follows the usual reading of Fux's text; the text itself
+  has not been checked against a page here.
 - Editorial change: max vertical distance widened from a twelfth to two
   octaves because Fux's fig. 43 reaches a minor thirteenth.
 

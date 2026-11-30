@@ -412,3 +412,28 @@ fn species4_compile_passes_its_own_checker() {
         assert!(check(&ex4(D_CF, part, Mode::Dorian), &a).is_ok(), "{part:?} {:?}", check(&ex4(D_CF, part, Mode::Dorian), &a));
     }
 }
+
+#[test]
+fn species2_weak_beat_unison_is_allowed_but_not_on_the_downbeat() {
+    let mut e = ex("c4 d4 e4 d4 c4", CfPart::Lower, Mode::Ionian);
+    e.species = Species::Second;
+    e.lead_rest = false;
+    // Bar 2 upbeat: d4 against d4.
+    let r = rules(check(&e, &v("c5 a4 f4 d4 g4 c5 a4 b4 c5")));
+    assert!(!r.contains(&Rule::MidUnison), "{r:?}");
+    // Bar 2 downbeat: d4 against d4.
+    let r = rules(check(&e, &v("c5 a4 d4 f4 g4 c5 a4 b4 c5")));
+    assert!(r.contains(&Rule::MidUnison), "{r:?}");
+}
+
+#[test]
+fn species2_downbeat_perfects_need_a_leap_over_a_third_between() {
+    let mut e = ex("c4 d4 c4 d4 c4", CfPart::Lower, Mode::Ionian);
+    e.species = Species::Second;
+    // Downbeats d5/d4 and c5/c4 are octaves. A third in between (d5 b4 c5) does not save them.
+    let r = rules(check(&e, &v("g4 d5 b4 c5 e5 f5 a4 c5")));
+    assert!(r.contains(&Rule::ParallelPerfect), "{r:?}");
+    // A fourth in between (d5 a4 c5) does: Fux figs 36, 40, 42.
+    let r = rules(check(&e, &v("g4 d5 a4 c5 e5 f5 a4 c5")));
+    assert!(!r.contains(&Rule::ParallelPerfect), "{r:?}");
+}

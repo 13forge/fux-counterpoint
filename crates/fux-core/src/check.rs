@@ -137,8 +137,9 @@ pub(crate) fn slot_refusals(c: &Ctx<'_>, s: usize, p2: Option<Pitch>, p1: Option
     if last && !v.is_octave_class() {
         out.push(Refusal::new(Rule::EndNotOctave, b, Some(v), "last interval"));
     }
-    // Species 4 may touch a unison on the upbeat (Fux fig. 73, bar 5).
-    if !first && !last && v.abs().semis == 0 && (down || !c.fourth()) {
+    // A unison mid-line is refused on the downbeat only: Fux writes it on the
+    // upbeat in species 2 (figs 36, 39, 42) and species 4 (fig. 73).
+    if !first && !last && v.abs().semis == 0 && down {
         out.push(Refusal::new(Rule::MidUnison, b, Some(v), "unison mid-line"));
     }
 
@@ -191,9 +192,12 @@ pub(crate) fn slot_refusals(c: &Ctx<'_>, s: usize, p2: Option<Pitch>, p1: Option
         }
     }
 
-    // Species 2: successive downbeats may not be parallel perfects.
+    // Species 2: successive downbeats may not be parallel perfects, unless the
+    // upbeat between them is reached by a leap larger than a third (Fux's
+    // allowance; he uses it in figs 36, 40 and 42, each time with a fourth).
     if c.second() && down {
-        if let (Some(q2), Some(cf2)) = (p2, s.checked_sub(2).and_then(|t| c.cf_at(t))) {
+        let saved = matches!((p2, p1), (Some(a), Some(m)) if (i16::from(a.dia) - i16::from(m.dia)).abs() > 2);
+        if let (Some(q2), Some(cf2), false) = (p2, s.checked_sub(2).and_then(|t| c.cf_at(t)), saved) {
             let (l2, h2) = c.sides(cf2, q2);
             let v2 = Interval::between(l2, h2);
             let motion = Motion::of(l2, lo, h2, hi);

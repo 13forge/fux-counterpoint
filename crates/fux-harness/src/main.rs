@@ -28,7 +28,7 @@ struct Exception {
     why: &'static str,
 }
 
-use Rule::{BadSuspension as BS, ForbiddenLeap as FL, MidUnison as MU, ParallelPerfect as PP, VoiceCrossing as VC, VoiceOverlap as VO};
+use Rule::{BadSuspension as BS, ForbiddenLeap as FL, VoiceCrossing as VC, VoiceOverlap as VO};
 
 /// Species 4: (unbroken-ligature lines, those with no fifths on successive
 /// upbeats, times Fux breaks the ligature). Unbroken = every downbeat between
@@ -58,14 +58,12 @@ fn ligature_counts(it: &Item) -> Option<(u64, u64, usize)> {
 const EXCEPTIONS: &[Exception] = &[
     Exception { id: "I/sp1/gap_014", trips: &[(VC, 4), (VC, 5), (VC, 6), (VC, 7), (VO, 5), (VO, 6), (VO, 7)], why: "the lower-voice line rises above the cantus in bars 4-7 (voices cross)" },
     Exception { id: "I/sp1/gap_021", trips: &[(VO, 2)], why: "the lower-voice line leaps past the cantus's previous note in bar 2 (overlap)" },
-    Exception { id: "I/sp2/gap_036", trips: &[(PP, 5), (MU, 6)], why: "octaves on successive downbeats (bars 4-5); a unison on a weak beat (bar 6)" },
     Exception { id: "I/sp2/gap_037", trips: &[(VC, 5), (VO, 5), (VO, 6)], why: "the counterpoint crosses the cantus in bar 5 (crossing, overlap)" },
-    Exception { id: "I/sp2/gap_039", trips: &[(VC, 5), (VC, 6), (VC, 7), (VO, 5), (VO, 6), (VO, 7), (MU, 7)], why: "the counterpoint crosses the cantus in bars 5-7; a unison on a weak beat (bar 7)" },
-    Exception { id: "I/sp2/gap_040", trips: &[(PP, 6)], why: "fifths on successive downbeats (bar 6)" },
-    Exception { id: "I/sp2/gap_041", trips: &[(FL, 12)], why: "a falling minor sixth in bar 12 (sp1 allows only the rising one; sp2 practice unverified)" },
+    Exception { id: "I/sp2/gap_039", trips: &[(VC, 5), (VC, 6), (VC, 7), (VO, 5), (VO, 6), (VO, 7)], why: "the counterpoint crosses the cantus in bars 5-7" },
+    Exception { id: "I/sp2/gap_041", trips: &[(FL, 12)], why: "a falling minor sixth in bar 12 (only the rising one is allowed)" },
     Exception { id: "I/sp4/gap_075", trips: &[(FL, 4), (VC, 6), (VO, 6)], why: "a falling minor sixth in bar 4; the counterpoint sits under the cantus in bar 6 (crossing, overlap)" },
     Exception { id: "I/sp4/gap_078", trips: &[(VC, 6), (VC, 7), (VO, 6), (VO, 7), (BS, 7)], why: "the counterpoint rises above the cantus in bars 6-7 and its tied second falls to a unison (crossing, overlap, suspension)" },
-    Exception { id: "I/sp2/gap_042", trips: &[(MU, 6), (PP, 9), (FL, 9)], why: "a unison on a weak beat (bar 6); octaves on successive downbeats and a falling minor sixth (bar 9)" },
+    Exception { id: "I/sp2/gap_042", trips: &[(FL, 9)], why: "a falling minor sixth in bar 9" },
 ];
 
 fn rate(n: usize, d: usize) -> String {
