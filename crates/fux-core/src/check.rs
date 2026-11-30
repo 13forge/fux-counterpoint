@@ -79,12 +79,10 @@ fn stepwise(a: Pitch, b: Pitch) -> bool {
 
 /// Parallel/direct perfect test for one pair of verticals.
 fn perfect_pair(out: &mut Vec<Refusal>, b: u16, v0: Interval, v: Interval, motion: Motion, direct: bool, detail: &'static str) {
-    if v.is_perfect_consonance() && v0.is_perfect_consonance() {
-        let same_kind = v.is_octave_class() == v0.is_octave_class();
-        let both_move = !matches!(motion, Motion::Static | Motion::Oblique);
-        if same_kind && both_move {
-            out.push(Refusal::new(Rule::ParallelPerfect, b, Some(v), detail));
-        }
+    let same_kind = v.is_octave_class() == v0.is_octave_class();
+    let both_move = !matches!(motion, Motion::Static | Motion::Oblique);
+    if v.is_perfect_consonance() && v0.is_perfect_consonance() && same_kind && both_move {
+        out.push(Refusal::new(Rule::ParallelPerfect, b, Some(v), detail));
     } else if direct && v.is_perfect_consonance() && matches!(motion, Motion::Similar | Motion::Parallel) {
         out.push(Refusal::new(Rule::DirectPerfect, b, Some(v), "similar motion into a perfect"));
     }
@@ -110,7 +108,7 @@ pub(crate) fn slot_refusals(c: &Ctx<'_>, s: usize, p2: Option<Pitch>, p1: Option
         out.push(Refusal::new(Rule::VoiceCrossing, b, Some(v), "upper voice below lower"));
     }
     if v.abs().semis > MAX_APART_SEMIS {
-        out.push(Refusal::new(Rule::TooFarApart, b, Some(v), "more than a twelfth"));
+        out.push(Refusal::new(Rule::TooFarApart, b, Some(v), "more than two octaves"));
     }
     if down && !v.is_consonant() {
         out.push(Refusal::new(Rule::Dissonance, b, Some(v), "vertical dissonance"));
@@ -166,6 +164,11 @@ pub(crate) fn slot_refusals(c: &Ctx<'_>, s: usize, p2: Option<Pitch>, p1: Option
 
     if hi.semis() < lo0.semis() || lo.semis() > hi0.semis() {
         out.push(Refusal::new(Rule::VoiceOverlap, b, None, "overlap"));
+    }
+
+    // Species 2 moves in half notes: the same note twice is a tie, not a line.
+    if c.second() && q1 == cur {
+        out.push(Refusal::new(Rule::RepeatedNote, b, None, "note repeated"));
     }
 
     // Melodic rules on the counterpoint.

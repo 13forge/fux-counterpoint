@@ -4,7 +4,7 @@
 //! - `attack`: a slice at every attack in any voice; free-texture rules
 //!   (`fux_core::free`). The primary view.
 //! - `beat`: a slice at every notated beat; the same free-texture rules.
-//! - `strict`: the unchanged v0.1.0 species-1 checker (`fux_core::check`) run
+//! - `strict`: the unchanged species-1 checker (`fux_core::check`) run
 //!   on every voice pair (lower voice as cantus, upper as counterpoint) over
 //!   the beat grid, one segment per stretch where both voices sound.
 //!
@@ -520,7 +520,7 @@ fn free_hits(pi: usize, p: &Piece, view: View, findings: &[Finding], out: &mut V
     }
 }
 
-/// Run the unchanged v0.1.0 checker on every voice pair over the beat grid.
+/// Run the unchanged checker on every voice pair over the beat grid.
 fn strict_hits(pi: usize, p: &Piece, split: bool, out: &mut Vec<Hit>) -> StrictTally {
     let grid = &p.beat;
     let mut st = StrictTally::default();
@@ -575,8 +575,14 @@ fn strict_hits(pi: usize, p: &Piece, split: bool, out: &mut Vec<Hit>) -> StrictT
                 cf: Voice::new(lower),
                 solution: None,
             };
-            let Err(refusals) = check(&ex, &Voice::new(upper)) else { continue };
+            let upper = Voice::new(upper);
+            let Err(refusals) = check(&ex, &upper) else { continue };
             for r in refusals {
+                // A chorale has no single Fux mode: out_of_mode means outside the
+                // whole Fux gamut, not outside the placeholder mode's own ficta.
+                if r.rule == Rule::OutOfMode && upper.get(usize::from(r.at)).is_some_and(Mode::any_allows) {
+                    continue;
+                }
                 let slot = usize::from(r.at);
                 let Some(&slice) = seg.get(slot) else { continue };
                 let prev = slot.checked_sub(1).and_then(|s| seg.get(s)).copied();
@@ -1283,7 +1289,7 @@ impl Report<'_> {
             let _ = writeln!(s, "  (melodic rows: S-B column = soprano+bass lines, inner = alto+tenor)");
         }
 
-        let _ = writeln!(s, "\n== strict view: unchanged v0.1.0 species-1 checker on all 6 pairs, beat grid ==");
+        let _ = writeln!(s, "\n== strict view: unchanged species-1 checker on all 6 pairs, beat grid ==");
         let _ = writeln!(s, "{:<20}{:>8}{:>8}{:>8}{:>8}   {:>9}  basis", "rule", "A", "B", "C", "total", "/1000");
         let srows = rows(self.kept, self.pieces, View::Strict);
         let mut bt = [0u64; 3];

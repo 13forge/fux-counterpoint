@@ -229,9 +229,23 @@ impl Mode {
             Mode::Ionian => Letter::C,
         }
     }
-    /// Allowed spellings: the white-key gamut plus Fux's musica ficta
-    /// (B-flat, F-sharp, C-sharp, G-sharp). Anything else refuses.
+    /// Allowed spellings: the white keys plus this mode's own musica ficta,
+    /// as Fux uses it in the Part I exercises. Sharps are the raised degrees
+    /// under the final (Dorian C-sharp, Mixolydian F-sharp, Aeolian F-sharp
+    /// and G-sharp); B-flat belongs to Dorian and Lydian. Anything else refuses.
     pub const fn allows(self, p: Pitch) -> bool {
+        match (p.letter(), p.alter) {
+            (_, 0) => true,
+            (Letter::B, -1) => matches!(self, Mode::Dorian | Mode::Lydian),
+            (Letter::C, 1) => matches!(self, Mode::Dorian),
+            (Letter::F, 1) => matches!(self, Mode::Mixolydian | Mode::Aeolian),
+            (Letter::G, 1) => matches!(self, Mode::Aeolian),
+            _ => false,
+        }
+    }
+    /// True if any of the six modes allows `p`: the whole Fux gamut (white
+    /// keys, B-flat, F-sharp, C-sharp, G-sharp). For music with no single mode.
+    pub const fn any_allows(p: Pitch) -> bool {
         matches!(
             (p.letter(), p.alter),
             (_, 0) | (Letter::B, -1) | (Letter::F | Letter::C | Letter::G, 1)

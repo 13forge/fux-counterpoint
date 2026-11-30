@@ -29,17 +29,18 @@ Hard rules (each a refusal; `Rule` codes):
 start_not_perfect (P1/P5/P8, no 5th below CF), end_not_octave, dissonance
 (P4 counts as dissonant), parallel_perfect (two 5ths or two 8ves/unisons in
 a row, both voices moving, any direction), direct_perfect (similar motion into
-P5/P8), mid_unison, voice_crossing, voice_overlap, melodic_tritone,
+P5/P8, including from another perfect), mid_unison, voice_crossing, voice_overlap, melodic_tritone,
 forbidden_leap (7th, M6, falling m6, augmented/diminished, > octave),
-out_of_mode (white keys + ficta B-flat, F#, C#, G#), too_far_apart (> P12,
+out_of_mode (white keys + the mode's own ficta: Dorian C# and B-flat,
+Lydian B-flat, Mixolydian F#, Aeolian F# and G#), repeated_note (species 2), too_far_apart (> P12,
 editorial), cadence (M6 -> 8ve expanding or m3 -> unison contracting, both by step).
 
 Metrics (integer fractions + basis points):
 - oracle compliance = Fux solutions accepted / in-scope exercises
 - generated compliance = compiler outputs with zero refusals / in-scope exercises
 - exact match = compiler output == Fux solution, note for note / in-scope exercises
-Tie-break: beam search (width 64) keeps lines that pass all hard rules;
-integer cost only orders them (repeat 4, step 0, 3rd 1, 4th 2, 5th 3, 6th 4,
+Tie-break: exact dynamic programming over the lines that pass all hard rules
+(section 6); integer cost only orders them (repeat 4, step 0, 3rd 1, 4th 2, 5th 3, 6th 4,
 8ve 5; +2 perfect mid-line, +3 accidental off the penultimate, +1 similar
 motion); final order is (cost, pitch sequence by (dia, alter)).
 
@@ -79,6 +80,9 @@ scope for now. Local proof only.
 - Known exceptions: Fux solutions that trip a hard rule are listed by exact
   (rule, bar); compliance is reported raw and with exceptions.
 - Mutation test: every note of every clean oracle solution moved +-1/+-2 steps.
+- 0.1.1: three holes closed, each with a test: similar motion between a fifth
+  and an octave, accidentals outside the mode's own ficta, and a repeated
+  half note in species 2. No Fux solution trips any of them.
 - Editorial change: max vertical distance widened from a twelfth to two
   octaves because Fux's fig. 43 reaches a minor thirteenth.
 
@@ -93,7 +97,7 @@ gitignored, never vendored.
 
 - **attack:** every attack and every rest onset;
 - **beat:** one slice per beat;
-- **strict:** the unchanged v0.1.0 species-1 checker on all 6 pairs.
+- **strict:** the unchanged species-1 checker on all 6 pairs.
 
 Each view shows all / within / across counts at the fermata seams, the A/B/C
 buckets (asserted to sum to the total), crossing by pair, unequal fifths, a
