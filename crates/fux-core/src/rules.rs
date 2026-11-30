@@ -25,10 +25,12 @@ pub enum Rule {
     Cadence,
     /// Species 2: an upbeat dissonance that is not a stepwise passing tone.
     BadPassing,
+    /// Species 2: the same note twice in a row.
+    RepeatedNote,
 }
 
 impl Rule {
-    pub const ALL_HARD: [Rule; 14] = [
+    pub const ALL_HARD: [Rule; 15] = [
         Rule::StartNotPerfect,
         Rule::EndNotOctave,
         Rule::Dissonance,
@@ -43,6 +45,7 @@ impl Rule {
         Rule::TooFarApart,
         Rule::Cadence,
         Rule::BadPassing,
+        Rule::RepeatedNote,
     ];
     /// Stable machine code (used in JSON and by the demo DSL).
     pub const fn code(self) -> &'static str {
@@ -64,6 +67,7 @@ impl Rule {
             Rule::TooFarApart => "too_far_apart",
             Rule::Cadence => "cadence",
             Rule::BadPassing => "bad_passing",
+            Rule::RepeatedNote => "repeated_note",
         }
     }
     /// Plain-language label, shown first in any UI.
@@ -83,8 +87,9 @@ impl Rule {
             Rule::MelodicTritone => "A melodic tritone leap",
             Rule::ForbiddenLeap => "A leap Fux forbids (7th, major 6th, falling 6th, augmented, over an octave)",
             Rule::OutOfMode => "A note outside the mode and its allowed sharps/flat",
-            Rule::TooFarApart => "Voices more than a twelfth apart",
+            Rule::TooFarApart => "Voices more than two octaves apart",
             Rule::BadPassing => "A dissonant half note must be a passing note: stepwise in and out, same direction",
+            Rule::RepeatedNote => "Second species: the same note twice in a row",
             Rule::Cadence => "Cadence must be major 6th to octave or minor 3rd to unison, by contrary step",
         }
     }

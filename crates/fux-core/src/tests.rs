@@ -264,3 +264,52 @@ fn enharmonic_pair_is_told_apart() {
     let r = rules(check(&e, &v("a4 g#4 c#5 d5")));
     assert!(r.contains(&Rule::Dissonance), "{r:?}");
 }
+
+#[test]
+fn direct_perfect_from_another_perfect_refuses() {
+    let e = ex("d4 c4 d4 f4 e4 d4", CfPart::Lower, Mode::Dorian);
+    // d4/d5 (P8) -> c4/g4 (P5), both fall; c4/g4 (P5) -> d4/d5 (P8), both rise.
+    let r = check(&e, &v("d5 g4 d5 a4 c#5 d5")).expect_err("direct perfects");
+    let at: Vec<u16> = r.iter().filter(|x| x.rule == Rule::DirectPerfect).map(|x| x.at).collect();
+    assert_eq!(at, [1, 2], "{r:?}");
+    // d4/d5 (P8) -> e4/b4 (P5) in contrary motion stays legal.
+    let e = ex("d4 e4 d4 f4 e4 d4", CfPart::Lower, Mode::Dorian);
+    let r = rules(check(&e, &v("d5 b4 d5 a4 c#5 d5")));
+    assert!(!r.contains(&Rule::DirectPerfect), "{r:?}");
+}
+
+#[test]
+fn ficta_belongs_to_its_mode() {
+    let g_sharp = p("g#4");
+    assert!(Mode::Aeolian.allows(g_sharp));
+    for m in [Mode::Dorian, Mode::Phrygian, Mode::Lydian, Mode::Mixolydian, Mode::Ionian] {
+        assert!(!m.allows(g_sharp), "{m:?}");
+    }
+    assert!(Mode::Dorian.allows(p("c#5")) && !Mode::Mixolydian.allows(p("c#5")));
+    assert!(Mode::Mixolydian.allows(p("f#4")) && Mode::Aeolian.allows(p("f#4")) && !Mode::Dorian.allows(p("f#4")));
+    assert!(Mode::Dorian.allows(p("b-4")) && Mode::Lydian.allows(p("b-4")) && !Mode::Phrygian.allows(p("b-4")));
+    assert!(!Mode::Dorian.allows(p("a-4")));
+    // Fig. 5 with a G-sharp in bar 3 used to pass; it is outside the Dorian set.
+    let e = ex(D_CF, CfPart::Lower, Mode::Dorian);
+    let r = rules(check(&e, &v("a4 a4 g#4 a4 b4 c5 c5 b4 d5 c#5 d5")));
+    assert!(r.contains(&Rule::OutOfMode), "{r:?}");
+}
+
+#[test]
+fn species2_repeated_note_refuses() {
+    let mut e = ex(C_CF, CfPart::Lower, Mode::Ionian);
+    e.species = Species::Second;
+    let r = check(&e, &v("g4 c5 c5 c5 d5 b4 a4 g4 b4 c5 d5 e5 d5 c5 b4 a4 b4 c5 g4 a4 b4 c5")).expect_err("repeats");
+    assert_eq!(r.iter().filter(|x| x.rule == Rule::RepeatedNote).count(), 2, "{r:?}");
+    // Species 1 may still repeat a note (Fux fig. 5 opens a4 a4).
+    let e = ex(D_CF, CfPart::Lower, Mode::Dorian);
+    assert!(check(&e, &v("a4 a4 g4 a4 b4 c5 c5 b4 d5 c#5 d5")).is_ok());
+}
+
+#[test]
+fn whole_gamut_is_the_union_of_the_modes() {
+    let modes = [Mode::Dorian, Mode::Phrygian, Mode::Lydian, Mode::Mixolydian, Mode::Aeolian, Mode::Ionian];
+    for s in ["c4", "b-4", "f#4", "c#5", "g#4", "a-4", "d#4", "e-4", "a#4"] {
+        assert_eq!(Mode::any_allows(p(s)), modes.iter().any(|m| m.allows(p(s))), "{s}");
+    }
+}

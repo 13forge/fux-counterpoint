@@ -1,8 +1,10 @@
 # Bach vs Fux: Fux's prohibitions measured on the 370 four-part chorales
 
 Sean Everett Morin | 13forge | 2748684 Alberta LTD.
-Study code: `fux-counterpoint`, branch `bach-vs-fux`. The `fux-core` checker is
-unchanged from release v0.1.0.
+Study code: `fux-counterpoint`, release 0.1.1. The strict view uses the 0.1.1
+`fux-core` checker, which also refuses similar motion between a fifth and an
+octave (0.1.0 let it pass). That raises strict direct_perfect only; every
+other number is as first published.
 
 ## 1. Question
 
@@ -61,7 +63,7 @@ non-canonical copy of each identical pair are tagged in the receipts
 |---|---|---|---|---|---|
 | attack | 1082 | 273 | 751 | 58 | 9888 |
 | beat | 588 | 313 | 220 | 55 | 11094 |
-| strict | 1419 | 276 | 1062 | 81 | 9885 |
+| strict | 1455 | 305 | 1062 | 88 | 10982 |
 
 None of the 18 within-phrase surface parallels (16 fifths and 2 octaves) falls
 in a duplicate copy.
@@ -75,7 +77,7 @@ motion. We use three views.
 |---|---|---|---|
 | **attack** | One slice at every attack in any voice and at every rest onset ("salami slicing") | free-texture rules (section 4.1) | What a listener hears at the surface |
 | **beat** | One slice per notated beat, from the sounding pitches | free-texture rules | Beat-level motion (catches parallels hidden by passing notes) |
-| **strict** | Beat grid, each of the 6 voice pairs as a separate two-voice exercise | the **unchanged v0.1.0 species-1 checker** | Fux's own first species, applied literally |
+| **strict** | Beat grid, each of the 6 voice pairs as a separate two-voice exercise | the **unchanged species-1 checker** | Fux's own first species, applied literally |
 
 Grid sizes:
 
@@ -99,8 +101,10 @@ How the views are built:
   Exercise { species: First, mode: Ionian, cf_part: Lower, lead_rest: false }
   ```
 
-  The lower voice of the pair is the cantus firmus. The checker is called
-  exactly as in v0.1.0.
+  The lower voice of the pair is the cantus firmus. The mode is a
+  placeholder: a chorale has no single Fux mode, so out_of_mode is counted
+  only for a note outside the whole Fux gamut (white keys, B-flat, F-sharp,
+  C-sharp, G-sharp), as in 0.1.0.
 - **Pair order:** pairs are written upper-lower (S-A, S-T, S-B, A-T, A-B, T-B).
   "Inner" means any pair other than S-B.
 
@@ -261,7 +265,7 @@ surface by passing or neighbour notes (section 5.4).
 | end_not_octave | 0 | 2748 | 0 | 2748 | 23.44 |
 | dissonance | 4430 | 16800 | 178 | 21408 | 182.62 |
 | parallel_perfect | 404 | 0 | 52 | 456 | 4.00 |
-| direct_perfect | 3328 | 0 | 957 | 4285 | 37.61 |
+| direct_perfect | 4454 | 0 | 1296 | 5750 | 50.48 |
 | mid_unison | 0 | 1646 | 0 | 1646 | 14.04 |
 | voice_crossing | 415 | 0 | 0 | 415 | 3.54 |
 | voice_overlap | 1146 | 0 | 351 | 1497 | 13.14 |
@@ -270,12 +274,13 @@ surface by passing or neighbour notes (section 5.4).
 | out_of_mode | 0 | 4747 | 41 | 4788 | 40.84 |
 | too_far_apart | 0 | 2754 | 13 | 2767 | 23.60 |
 | cadence | 0 | 3312 | 3 | 3315 | 29.10 |
-| **TOTAL** | **10161** | **33357** | **2837** | **46355** | A+B+C = total ✔ |
+| repeated_note | 0 | 0 | 0 | 0 | 0.00 |
+| **TOTAL** | **11287** | **33357** | **3176** | **47820** | A+B+C = total ✔ |
 
 Rates are per 1000 pair beats (for vertical rules) or per 1000 pair-beat
-transitions (for transition rules). That the strict-A total equals the
-attack-A total (10161) is a coincidence: the two are summed from different
-rules on different grids. We checked this independently from the receipts.
+transitions (for transition rules). repeated_note is a second-species rule
+and cannot fire here. The strict-A and attack-A totals are summed from
+different rules on different grids and are not comparable.
 
 B by reason:
 
@@ -294,7 +299,7 @@ A by pair:
 
 | A reason | S-A | S-T | S-B | A-T | A-B | T-B |
 |---|---|---|---|---|---|---|
-| direct_perfect | 239 | 417 | 702 | 403 | 941 | 626 |
+| direct_perfect | 260 | 484 | 1381 | 437 | 1052 | 840 |
 | parallel_perfect | 15 | 74 | 8 | 85 | 106 | 116 |
 | unprepared_dissonance | 863 | 567 | 643 | 597 | 931 | 829 |
 | voice_crossing | 39 | 3 | 3 | 265 | 3 | 102 |
@@ -315,7 +320,7 @@ pair attacks or rests strictly between the two beats. The receipt field is
 | A reason | Surface consecutive | Through intervening notes |
 |---|---|---|
 | parallel_perfect | 29 | 375 |
-| direct_perfect | 1910 | 1418 |
+| direct_perfect | 2834 | 1620 |
 | voice_overlap | 509 | 637 |
 | melodic_tritone | 84 | 154 |
 | melodic_aug_dim | 112 | 88 |
@@ -392,12 +397,12 @@ across column becomes 0 and the within numbers are unchanged; for example,
 parallel_fifths falls to 16 and direct_fifth to 2365.
 
 In the strict view, segments break at every seam, giving 13680 segments. The
-totals become A 10161, B 58123, C 1258, for 69542 in all:
+totals become A 11287, B 58123, C 1281, for 70691 in all:
 
 - **B grows:** every phrase is now judged as its own exercise, so the start,
   end and cadence refusals grow from 7203 to 32323.
 - **C shrinks to pickup only.**
-- **A is unchanged** (10161), because no breach is created or hidden by
+- **A is unchanged** (11287), because no breach is created or hidden by
   splitting.
 
 ## 7. Hand-checked examples
@@ -464,9 +469,9 @@ contains no timestamps, no map with unstable order and no floats in
 
 | Output | sha256 |
 |---|---|
-| `docs/last-bach.json` | `3686ecca89b16ad52835981ce30b83ad480e2f08b2f5a062be160b4390141126` |
-| `bach --receipts` (104294 lines) | `60eaf93a0e89c14c0f11e0ae7334acfed0fb6f92a3315744a177526478f96272` |
-| `bach --split-fermatas --json` | `cab3224ae52a7b36e05385ad0df939825bc6a28ebf8bcbf954ade13c41fbd867` |
+| `docs/last-bach.json` | `f511607bd05b2a8260cdd59ba9a7f9b0127af5071fc14bf16d9fe1b42786a426` |
+| `bach --receipts` (105759 lines) | `320cb93c4479b708981eac647c74c58d45b969d4b88f224b2b768dd0f8e50a16` |
+| `bach --split-fermatas --json` | `a677f18419972bd77b9ec899b2ad54c43c5b075e5393e8284f615c315d7e72e5` |
 
 All three hashes were taken with rustc 1.100.1 on the pinned corpus.
 
