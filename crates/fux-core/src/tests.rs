@@ -246,3 +246,21 @@ fn free_seam_counts_transitions_across_and_resets_preparation() {
     let (_, t0) = free::analyse(&g, None, &[]);
     assert_eq!(t0.transitions_across, [0; 6]);
 }
+
+#[test]
+fn enharmonic_pair_is_told_apart() {
+    // Same sounding pitch (MIDI 68), different spelling, different interval.
+    let (f, a_flat, g_sharp) = (p("f4"), p("a-4"), p("g#4"));
+    assert_eq!(a_flat.midi(), g_sharp.midi());
+    assert_ne!(a_flat, g_sharp);
+    let m3 = Interval::between(f, a_flat);
+    let a2 = Interval::between(f, g_sharp);
+    assert_eq!((m3.steps, m3.semis, m3.quality()), (2, 3, Quality::Minor));
+    assert_eq!((a2.steps, a2.semis, a2.quality()), (1, 3, Quality::Augmented));
+    assert!(m3.is_consonant());
+    assert!(!a2.is_consonant());
+    // The checker refuses the augmented second as a vertical dissonance.
+    let e = ex("d4 f4 e4 d4", CfPart::Lower, Mode::Dorian);
+    let r = rules(check(&e, &v("a4 g#4 c#5 d5")));
+    assert!(r.contains(&Rule::Dissonance), "{r:?}");
+}
