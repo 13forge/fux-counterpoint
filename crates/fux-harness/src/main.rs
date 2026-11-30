@@ -10,7 +10,7 @@ mod fit;
 mod mutate;
 
 use fit::{agreement, fit_with, held_out, mode_index, predict, Fitter, Item, Prediction};
-use fux_core::{check, lattice, CompileSpec, Pitch, Refusal, Rule, Species, Voice, Weights, FEATURES};
+use fux_core::{check, lattice, CompileSpec, Interval, Pitch, Refusal, Rule, Species, Voice, Weights, FEATURES};
 use fux_oracle::{parse_kern, OracleError};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -28,7 +28,32 @@ struct Exception {
     why: &'static str,
 }
 
-use Rule::{ForbiddenLeap as FL, MidUnison as MU, ParallelPerfect as PP, VoiceCrossing as VC, VoiceOverlap as VO};
+use Rule::{BadSuspension as BS, ForbiddenLeap as FL, MidUnison as MU, ParallelPerfect as PP, VoiceCrossing as VC, VoiceOverlap as VO};
+
+/// Species 4: (unbroken-ligature lines, those with no fifths on successive
+/// upbeats, times Fux breaks the ligature). Unbroken = every downbeat between
+/// the first and last note is tied from the upbeat before it.
+fn ligature_counts(it: &Item) -> Option<(u64, u64, usize)> {
+    if it.ex.species != Species::Fourth {
+        return None;
+    }
+    let lat = it.lat.as_ref()?;
+    let first = usize::from(it.ex.lead_rest);
+    let last = (2 * it.ex.cf.len()).saturating_sub(2);
+    let inner_down = |s: usize| s % 2 == 0 && s != first && s != last;
+    let fifth = |s: usize, p: Pitch| {
+        it.ex.cf.get(s / 2).is_some_and(|cf| {
+            let v = Interval::between(cf, p).abs();
+            v.is_perfect_consonance() && !v.is_octave_class()
+        })
+    };
+    let unbroken = |s: usize, _: Option<Pitch>, p1: Option<Pitch>, cur: Pitch| !inner_down(s) || p1 == Some(cur);
+    let no_fifths = |s: usize, p2: Option<Pitch>, p1: Option<Pitch>, cur: Pitch| {
+        unbroken(s, p2, p1, cur) && !(s % 2 == 1 && s >= 2 && fifth(s, cur) && p2.is_some_and(|q| fifth(s - 2, q)))
+    };
+    let breaks = (0..it.sol.len()).filter(|j| inner_down(j + first) && j.checked_sub(1).and_then(|k| it.sol.get(k)) != it.sol.get(*j)).count();
+    Some((lat.count_lines_where(unbroken), lat.count_lines_where(no_fifths), breaks))
+}
 
 const EXCEPTIONS: &[Exception] = &[
     Exception { id: "I/sp1/gap_014", trips: &[(VC, 4), (VC, 5), (VC, 6), (VC, 7), (VO, 5), (VO, 6), (VO, 7)], why: "the lower-voice line rises above the cantus in bars 4-7 (voices cross)" },
@@ -38,6 +63,8 @@ const EXCEPTIONS: &[Exception] = &[
     Exception { id: "I/sp2/gap_039", trips: &[(VC, 5), (VC, 6), (VC, 7), (VO, 5), (VO, 6), (VO, 7), (MU, 7)], why: "the counterpoint crosses the cantus in bars 5-7; a unison on a weak beat (bar 7)" },
     Exception { id: "I/sp2/gap_040", trips: &[(PP, 6)], why: "fifths on successive downbeats (bar 6)" },
     Exception { id: "I/sp2/gap_041", trips: &[(FL, 12)], why: "a falling minor sixth in bar 12 (sp1 allows only the rising one; sp2 practice unverified)" },
+    Exception { id: "I/sp4/gap_075", trips: &[(FL, 4), (VC, 6), (VO, 6)], why: "a falling minor sixth in bar 4; the counterpoint sits under the cantus in bar 6 (crossing, overlap)" },
+    Exception { id: "I/sp4/gap_078", trips: &[(VC, 6), (VC, 7), (VO, 6), (VO, 7), (BS, 7)], why: "the counterpoint rises above the cantus in bars 6-7 and its tied second falls to a unison (crossing, overlap, suspension)" },
     Exception { id: "I/sp2/gap_042", trips: &[(MU, 6), (PP, 9), (FL, 9)], why: "a unison on a weak beat (bar 6); octaves on successive downbeats and a falling minor sixth (bar 9)" },
 ];
 
@@ -99,7 +126,7 @@ fn esc(s: &str) -> String {
 
 /// Note index -> 1-based bar.
 fn bar_of(ex: &fux_core::Exercise, j: usize) -> usize {
-    if ex.species == Species::Second {
+    if ex.species != Species::First {
         (j + usize::from(ex.lead_rest)) / 2 + 1
     } else {
         j + 1
@@ -241,7 +268,7 @@ fn main() -> ExitCode {
     }
     let (mut parsed, mut out_of_scope) = (0usize, 0usize);
     let mut parse_errors: Vec<(String, OracleError)> = Vec::new();
-    let (mut s1, mut s2): (Vec<Item>, Vec<Item>) = (Vec::new(), Vec::new());
+    let (mut s1, mut s2, mut s4): (Vec<Item>, Vec<Item>, Vec<Item>) = (Vec::new(), Vec::new(), Vec::new());
     for (id, path) in &files {
         let Ok(text) = std::fs::read_to_string(path) else {
             parse_errors.push((id.clone(), OracleError::MissingHeader("unreadable")));
@@ -263,13 +290,13 @@ fn main() -> ExitCode {
         let lat = lattice(&ex.cf, &spec).ok();
         let sol = ex.solution.clone().unwrap_or_default();
         let item = Item { id: id.clone(), ex, sol, lat };
-        if item.ex.species == Species::First {
-            s1.push(item);
-        } else {
-            s2.push(item);
+        match item.ex.species {
+            Species::First => s1.push(item),
+            Species::Second => s2.push(item),
+            _ => s4.push(item),
         }
     }
-    let reports = [build("species 1", s1), build("species 2", s2)];
+    let reports = [build("species 1", s1), build("species 2", s2), build("species 4", s4)];
     let in_scope: usize = reports.iter().map(|r| r.items.len()).sum();
     let out = if json {
         render_json(&files, parsed, out_of_scope, in_scope, &parse_errors, &reports)
@@ -303,16 +330,16 @@ fn counts(r: &Report) -> Counts {
 fn render_text(files: &[(String, PathBuf)], parsed: usize, oos: usize, in_scope: usize, perr: &[(String, OracleError)], reports: &[Report]) -> String {
     let mut s = String::new();
     let _ = writeln!(s, "fux-harness {} prove  (oracle MarkGotham/species @ {})", env!("CARGO_PKG_VERSION"), PINNED.trim());
-    let _ = writeln!(s, "files {}  parsed {}  parse errors {}  out of v0 scope {}  in scope {} (species 1: {}, species 2: {})", files.len(), parsed, perr.len(), oos, in_scope, reports.first().map_or(0, |r| r.items.len()), reports.get(1).map_or(0, |r| r.items.len()));
+    let _ = writeln!(s, "files {}  parsed {}  parse errors {}  out of scope {}  in scope {} (species 1: {}, species 2: {}, species 4: {})", files.len(), parsed, perr.len(), oos, in_scope, reports.first().map_or(0, |r| r.items.len()), reports.get(1).map_or(0, |r| r.items.len()), reports.get(2).map_or(0, |r| r.items.len()));
     for (id, e) in perr {
         let _ = writeln!(s, "  parse error {id}: {e:?}");
     }
     let _ = writeln!(s, "\nHEADLINE  (held-out = weights fitted on the other exercises, tested on the one left out)");
-    let _ = writeln!(s, "{:<58}{:<24}species 2", "", "species 1");
+    let _ = writeln!(s, "{:<58}{:<24}{:<24}species 4", "", "species 1", "species 2");
     let cells = |f: &dyn Fn(&Report) -> String| reports.iter().map(f).collect::<Vec<_>>();
     let mut row = |label: &str, f: &dyn Fn(&Report) -> String| {
         let c = cells(f);
-        let _ = writeln!(s, "{:<58}{:<24}{}", label, c.first().cloned().unwrap_or_default(), c.get(1).cloned().unwrap_or_default());
+        let _ = writeln!(s, "{:<58}{:<24}{:<24}{}", label, c.first().cloned().unwrap_or_default(), c.get(1).cloned().unwrap_or_default(), c.get(2).cloned().unwrap_or_default());
     };
     row("A. coordinate descent (weights 0..9), as specified", &|_| String::new());
     row("EXACT match, leave-one-out (headline)", &|r| { let a = aggregate(&r.items, &r.coord.loo); rate(a.exact, a.n) });
@@ -357,6 +384,9 @@ fn render_text(files: &[(String, PathBuf)], parsed: usize, oos: usize, in_scope:
             let space = it.lat.as_ref().map_or("none".to_string(), |l| l.count_lines().to_string());
             let reach = it.lat.as_ref().is_some_and(|l| l.line_features(&it.sol).is_some());
             let _ = writeln!(s, "      legal lines for this cantus: {space}; Fux's line is one of them: {}", if reach { "yes" } else { "no (it breaks a hard rule)" });
+            if let Some((unbroken, no_fifths, breaks)) = ligature_counts(it) {
+                let _ = writeln!(s, "      unbroken-ligature lines: {unbroken}; of those, with no fifths on successive upbeats: {no_fifths}; Fux breaks the ligature {breaks} time(s)");
+            }
             if let Some(Err(rs)) = o {
                 for f in rs { let _ = writeln!(s, "      oracle trips: {}", refusal_text(f)); }
             }
@@ -432,8 +462,9 @@ fn render_json(files: &[(String, PathBuf)], parsed: usize, oos: usize, in_scope:
             let (mm, t, first) = agreement(p.and_then(|x| x.pred.as_ref()), &it.sol);
             let fd = first.map_or("null".to_string(), |j| bar_of(&it.ex, j).to_string());
             let pl = p.and_then(|x| x.pred.as_ref()).map(line).unwrap_or_default();
-            let _ = write!(s, "{}{{\"id\":\"{}\",\"figure\":\"{}\",\"mode\":\"{:?}\",\"oracle_refusals\":[{}],\"listed_exception\":{},\"legal_lines\":{},\"fux_line_legal\":{},\"loo_exact\":{},\"loo_notes\":{},\"of_notes\":{},\"first_divergence_bar\":{},\"loo_line\":\"{}\",\"fux_line\":\"{}\",\"perceptron_loo_notes\":{},\"perceptron_loo_exact\":{},\"loo_weights\":{}}}",
-                if i > 0 { "," } else { "" }, esc(&it.id), esc(&it.ex.figure), it.ex.mode, refs, excused, it.lat.as_ref().map_or(0, |l| l.count_lines()), it.lat.as_ref().is_some_and(|l| l.line_features(&it.sol).is_some()), mm == t, mm, t, fd, pl, line(&it.sol), mp, mp == t, p.map_or("[]".to_string(), |x| w(&x.weights)));
+            let _ = write!(s, "{}{{\"id\":\"{}\",\"figure\":\"{}\",\"mode\":\"{:?}\",\"oracle_refusals\":[{}],\"listed_exception\":{},\"legal_lines\":{},\"fux_line_legal\":{},\"loo_exact\":{},\"loo_notes\":{},\"of_notes\":{},\"first_divergence_bar\":{},\"loo_line\":\"{}\",\"fux_line\":\"{}\",\"perceptron_loo_notes\":{},\"perceptron_loo_exact\":{},\"loo_weights\":{},\"ligatures\":{}}}",
+                if i > 0 { "," } else { "" }, esc(&it.id), esc(&it.ex.figure), it.ex.mode, refs, excused, it.lat.as_ref().map_or(0, |l| l.count_lines()), it.lat.as_ref().is_some_and(|l| l.line_features(&it.sol).is_some()), mm == t, mm, t, fd, pl, line(&it.sol), mp, mp == t, p.map_or("[]".to_string(), |x| w(&x.weights)),
+                ligature_counts(it).map_or("null".to_string(), |(u, n, b)| format!("{{\"unbroken_lines\":{u},\"unbroken_without_upbeat_fifths\":{n},\"fux_breaks\":{b}}}")));
         }
         s.push_str("]}");
     }

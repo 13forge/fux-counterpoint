@@ -1,4 +1,4 @@
-//! Deterministic compiler for species 1 and 2.
+//! Deterministic compiler for species 1, 2 and 4.
 //!
 //! Refuse-first: a `Lattice` holds only transitions that pass every hard rule
 //! (built once from the cantus). Integer `Weights` then pick among those
@@ -12,12 +12,12 @@ use crate::rules::{Refusal, Rule};
 use crate::{CfPart, Mode, Species, Voice};
 use alloc::vec::Vec;
 
-pub const NF: usize = 21;
+pub const NF: usize = 22;
 pub const WEIGHT_MAX: i32 = 9;
 pub const FEATURES: [&str; NF] = [
     "repeat", "leap3", "leap4", "leap5", "leap6", "leap8", "perfect_mid", "accidental", "similar", "dist", "far",
     "dissonant", "turn", "centre", "leap_leap", "unrecovered", "v_third", "v_sixth",
-    "start_octave", "start_fifth", "same_vert",
+    "start_octave", "start_fifth", "same_vert", "untied",
 ];
 
 /// Integer cost weights, one per feature. All costs are sums of `weight * count`.
@@ -25,7 +25,7 @@ pub const FEATURES: [&str; NF] = [
 pub struct Weights(pub [i32; NF]);
 
 impl Weights {
-    pub const DEFAULT: Weights = Weights([4, 1, 2, 3, 4, 5, 2, 3, 1, 1, 2, 2, 0, 0, 1, 1, 0, 0, 0, 0, 0]);
+    pub const DEFAULT: Weights = Weights([4, 1, 2, 3, 4, 5, 2, 3, 1, 1, 2, 2, 0, 0, 1, 1, 0, 0, 0, 0, 0, 9]);
 }
 
 impl Default for Weights {
@@ -56,6 +56,7 @@ struct Trans {
 /// Every hard-rule-legal transition for one cantus. Build with `lattice`.
 #[derive(Clone, Debug)]
 pub struct Lattice {
+    first: usize,
     cand: Vec<Vec<Pitch>>,
     trans: Vec<Vec<Trans>>,
 }
@@ -76,7 +77,9 @@ fn candidates(c: &Ctx<'_>, s: usize) -> Vec<Pitch> {
                 continue;
             }
             let (lo, hi) = c.sides(cfp, p);
-            if !down || Interval::between(lo, hi).abs().is_consonant() {
+            // Species 4 fixes the upbeat as the consonance; its downbeat may be a suspension.
+            let free = if c.fourth() { down } else { !down };
+            if free || Interval::between(lo, hi).abs().is_consonant() {
                 out.push(p);
             }
         }
@@ -103,6 +106,7 @@ fn features(c: &Ctx<'_>, s: usize, p2: Option<Pitch>, p1: Option<Pitch>, cur: Pi
     if let Some(q1) = p1 {
         let k = (i16::from(cur.dia) - i16::from(q1.dia)).abs();
         match k {
+            0 if c.fourth() => {}
             0 => set(0, 1),
             2 => set(1, 1),
             3 => set(2, 1),
@@ -154,6 +158,9 @@ fn features(c: &Ctx<'_>, s: usize, p2: Option<Pitch>, p1: Option<Pitch>, cur: Pi
     if s == c.first() {
         set(if v.is_octave_class() { 18 } else { 19 }, 1);
     }
+    if c.fourth() && c.downbeat(s) && s != c.first() && s != c.last() && p1 != Some(cur) {
+        set(21, 1); // a broken ligature
+    }
     match dist % 7 {
         2 => set(16, 1),
         5 => set(17, 1),
@@ -168,8 +175,8 @@ fn u16i(i: usize) -> u16 {
 
 /// Build the legal-transition lattice for `cf`, or refuse.
 pub fn lattice(cf: &Voice, spec: &CompileSpec) -> Result<Lattice, Refusal> {
-    if !matches!(spec.species, Species::First | Species::Second) {
-        return Err(Refusal::new(Rule::Unsupported, 0, None, "v0 compiles species 1 and 2 only"));
+    if !matches!(spec.species, Species::First | Species::Second | Species::Fourth) {
+        return Err(Refusal::new(Rule::Unsupported, 0, None, "compiles species 1, 2 and 4 only"));
     }
     if crate::check::expected_len(spec.species, cf.len(), spec.lead_rest).is_none() {
         return Err(Refusal::new(Rule::Shape, 0, None, "cantus too short"));
@@ -205,7 +212,7 @@ pub fn lattice(cf: &Voice, spec: &CompileSpec) -> Result<Lattice, Refusal> {
         }
         trans.push(ts);
     }
-    Ok(Lattice { cand, trans })
+    Ok(Lattice { first, cand, trans })
 }
 
 fn cost(w: &Weights, f: &[u8; NF]) -> i64 {
@@ -247,6 +254,14 @@ impl Lattice {
     }
     /// Number of distinct legal lines (saturating at u64::MAX).
     pub fn count_lines(&self) -> u64 {
+        self.count_lines_where(|_, _, _, _| true)
+    }
+    fn pitches(&self, j: usize, t: &Trans) -> (Option<Pitch>, Option<Pitch>, Option<Pitch>) {
+        let at = |back: usize, i: u16| j.checked_sub(back).and_then(|k| self.cand.get(k)).and_then(|c| c.get(usize::from(i))).copied();
+        (at(2, t.i2), at(1, t.i1), at(0, t.ic))
+    }
+    /// Legal lines whose every step also satisfies `keep(slot, two back, one back, note)`.
+    pub fn count_lines_where(&self, keep: impl Fn(usize, Option<Pitch>, Option<Pitch>, Pitch) -> bool) -> u64 {
         let mut prev: Vec<u64> = Vec::new();
         let (mut prev_cols, mut prev_rows) = (0usize, 0usize);
         for (j, ts) in self.trans.iter().enumerate() {
@@ -254,6 +269,10 @@ impl Lattice {
             let rows = if j == 0 { 1 } else { self.cand.get(j - 1).map_or(0, Vec::len) + 1 };
             let mut cur = alloc::vec![0u64; rows * cols];
             for t in ts {
+                let (q2, q1, Some(q)) = self.pitches(j, t) else { continue };
+                if !keep(self.first + j, q2, q1, q) {
+                    continue;
+                }
                 let base = if j == 0 {
                     1
                 } else {
@@ -273,6 +292,10 @@ impl Lattice {
     }
     /// Cheapest legal line under `w` (exact dynamic programming), or refuse.
     pub fn solve(&self, w: &Weights) -> Result<Voice, Refusal> {
+        self.solve_where(w, |_, _, _, _| true)
+    }
+    /// As `solve`, over the lines that also satisfy `keep` at every step.
+    pub fn solve_where(&self, w: &Weights, keep: impl Fn(usize, Option<Pitch>, Option<Pitch>, Pitch) -> bool) -> Result<Voice, Refusal> {
         type State = Option<(i64, Vec<u8>)>;
         let mut prev: Vec<State> = Vec::new();
         let mut prev_cols = 0usize;
@@ -282,6 +305,10 @@ impl Lattice {
             let rows = if j == 0 { 1 } else { self.cand.get(j - 1).map_or(0, Vec::len) + 1 };
             let mut cur: Vec<State> = alloc::vec![None; rows * cols];
             for t in ts {
+                let (q2, q1, Some(q)) = self.pitches(j, t) else { continue };
+                if !keep(self.first + j, q2, q1, q) {
+                    continue;
+                }
                 let (base, src_path): (i64, &[u8]) = if j == 0 {
                     (0, &[])
                 } else {

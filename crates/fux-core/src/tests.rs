@@ -313,3 +313,102 @@ fn whole_gamut_is_the_union_of_the_modes() {
         assert_eq!(Mode::any_allows(p(s)), modes.iter().any(|m| m.allows(p(s))), "{s}");
     }
 }
+
+// ---- Species 4 ----
+
+fn ex4(cf: &str, part: CfPart, mode: Mode) -> Exercise {
+    let mut e = ex(cf, part, mode);
+    e.species = Species::Fourth;
+    e
+}
+
+/// Fux fig. 73 (I/sp4/gap_073): a tie is the same pitch on an upbeat and the next downbeat.
+const FIG73: &str = "a4 a4 d5 d5 c5 c5 b-4 b-4 g4 a4 c5 c5 f5 f5 e5 e5 d5 d5 c#5 d5";
+
+#[test]
+fn species4_fux_figs_73_and_74_are_accepted() {
+    let e = ex4(D_CF, CfPart::Lower, Mode::Dorian);
+    assert!(check(&e, &v(FIG73)).is_ok(), "{:?}", check(&e, &v(FIG73)));
+    let e = ex4(D_CF, CfPart::Upper, Mode::Dorian);
+    let fig74 = "d3 d3 d4 d4 c4 c4 b3 b3 e4 e4 d4 d4 f4 f4 e4 e4 d4 d4 c#4 d4";
+    assert!(check(&e, &v(fig74)).is_ok(), "{:?}", check(&e, &v(fig74)));
+}
+
+#[test]
+fn species4_untied_dissonance_refuses() {
+    let e = ex4(D_CF, CfPart::Lower, Mode::Dorian);
+    // Bar 3 downbeat: d5 over e4 (m7) is reached from c5, so it is not tied.
+    let r = rules(check(&e, &v("a4 a4 c5 d5 c5 c5 b-4 b-4 g4 a4 c5 c5 f5 f5 e5 e5 d5 d5 c#5 d5")));
+    assert!(r.contains(&Rule::Dissonance), "{r:?}");
+}
+
+#[test]
+fn species4_suspension_must_step_down() {
+    let e = ex4(D_CF, CfPart::Lower, Mode::Dorian);
+    // Bar 3: d5 tied over e4 (m7) leaps down to b4 instead of stepping to c5.
+    let r = rules(check(&e, &v("a4 a4 d5 d5 b4 b4 b-4 b-4 g4 a4 c5 c5 f5 f5 e5 e5 d5 d5 c#5 d5")));
+    assert!(r.contains(&Rule::BadSuspension), "{r:?}");
+    // Fig. 73 as written has five suspensions and none of them trips.
+    assert!(!rules(check(&e, &v(FIG73))).contains(&Rule::BadSuspension));
+}
+
+#[test]
+fn species4_octaves_through_a_ninth_refuse() {
+    let e = ex4("c4 e4 d4 c4 d4 c4", CfPart::Lower, Mode::Ionian);
+    // Upbeats e5/e4, d5/d4, c5/c4 are octaves; the ties between them are ninths.
+    let r = check(&e, &v("g4 g4 e5 e5 d5 d5 c5 c5 b4 c5")).expect_err("8-9-8");
+    let at: Vec<u16> = r.iter().filter(|x| x.rule == Rule::ParallelPerfect).map(|x| x.at).collect();
+    assert_eq!(at, [2, 3], "{r:?}");
+}
+
+#[test]
+fn species4_repeat_inside_a_bar_refuses() {
+    let e = ex4(D_CF, CfPart::Lower, Mode::Dorian);
+    // Bar 2: a4 on the downbeat and again on the upbeat.
+    let r = rules(check(&e, &v("a4 a4 a4 d5 c5 c5 b-4 b-4 g4 a4 c5 c5 f5 f5 e5 e5 d5 d5 c#5 d5")));
+    assert!(r.contains(&Rule::RepeatedNote), "{r:?}");
+}
+
+/// Counts for the Dorian cantus with the counterpoint above: (unbroken lines,
+/// unbroken lines with no fifths on successive upbeats), optionally inside a range.
+fn ligature_counts(range: Option<(Pitch, Pitch)>) -> (u64, u64) {
+    let cf = v(D_CF);
+    let spec = CompileSpec { species: Species::Fourth, mode: Mode::Dorian, cf_part: CfPart::Lower, lead_rest: true, weights: Weights::DEFAULT };
+    let lat = lattice(&cf, &spec).expect("lattice");
+    let last = 2 * cf.len() - 2;
+    let fifth = |s: usize, q: Pitch| {
+        let i = Interval::between(cf.get(s / 2).expect("cf"), q);
+        i.is_perfect_consonance() && !i.is_octave_class()
+    };
+    let unbroken = |s: usize, q1: Option<Pitch>, cur: Pitch| {
+        let tied = s % 2 == 1 || s == last || q1 == Some(cur);
+        tied && range.map_or(true, |(lo, hi)| lo.semis() <= cur.semis() && cur.semis() <= hi.semis())
+    };
+    (
+        lat.count_lines_where(|s, _, q1, cur| unbroken(s, q1, cur)),
+        lat.count_lines_where(|s, q2, q1, cur| unbroken(s, q1, cur) && !(s % 2 == 1 && fifth(s, cur) && q2.is_some_and(|q| fifth(s - 2, q)))),
+    )
+}
+
+#[test]
+fn species4_unbroken_lines_on_the_dorian_cantus() {
+    // Inside D4-F5 every unbroken line puts fifths on successive upbeats
+    // (the 5-6-5 chain): there are 3 such lines and none without the chain.
+    assert_eq!(ligature_counts(Some((p("d4"), p("f5")))), (3, 0));
+    // With the full two-octave range the chain is no longer forced.
+    assert_eq!(ligature_counts(None), (512, 158));
+    // One of the 3 is the unbroken line both study reports arrive at.
+    let e = ex4(D_CF, CfPart::Lower, Mode::Dorian);
+    let chain = v("a4 a4 d5 d5 c5 c5 b4 b4 d5 d5 c5 c5 f5 f5 e5 e5 d5 d5 c#5 d5");
+    assert!(check(&e, &chain).is_ok(), "{:?}", check(&e, &chain));
+}
+
+#[test]
+fn species4_compile_passes_its_own_checker() {
+    for part in [CfPart::Lower, CfPart::Upper] {
+        let spec = CompileSpec { species: Species::Fourth, mode: Mode::Dorian, cf_part: part, lead_rest: true, weights: Weights::DEFAULT };
+        let a = compile(&v(D_CF), &spec).expect("compiles");
+        assert_eq!(a, compile(&v(D_CF), &spec).expect("compiles"));
+        assert!(check(&ex4(D_CF, part, Mode::Dorian), &a).is_ok(), "{part:?} {:?}", check(&ex4(D_CF, part, Mode::Dorian), &a));
+    }
+}
