@@ -1,0 +1,77 @@
+# Deep Research Brief: Did a Thousand-Year Labeling Mistake Create the "Phrygian" Mode?
+
+## Claim Under Audit
+> "Phrygia was an ancient kingdom in what is now central Turkey. The Greeks named a scale after its people. Medieval church musicians later borrowed the Greek names and attached them to their own scales, and they got them mixed up, so the medieval Phrygian isn't even the scale the Greeks meant. The name is a thousand-year-old labelling mistake that stuck."
+
+Execute this investigation strictly using the 5-phase **Research Anvil** protocol below. Do not summarize pop-musicology consensus uncritically; verify every turning point against primary treatises and peer-reviewed musicology.
+
+---
+
+## Phase 0: Research Contract
+State these five items explicitly before gathering evidence:
+1. **Research Question:** To what extent is the modern/medieval "Phrygian" mode the result of an accidental medieval misreading of ancient Greek scale theory, versus an intentional structural adaptation of incompatible musical systems?
+2. **Scope and Boundaries:**
+  - **In-bounds:** Iron Age Anatolia (Phrygia) to Greek musical reception (~8th–4th c. BCE); Hellenistic/Roman harmonic theory (Aristoxenus, Cleonides, Ptolemy, Boethius); Byzantine *oktōēchos* and Carolingian chant theory (Aurelian, Hucbald, *Alia Musica*, Guido of Arezzo); Renaissance codification (Glarean's *Dodecachordon*, Zarlino); modern scalar reception.
+  - **Out-of-bounds:** Modern jazz/metal improvisation guides, speculative acoustic mysticism, and non-historical guitar pedagogy.
+3. **Environment and Source Baseline:** Note which primary texts (in critical editions or translations—e.g., Barker, Bower, Chailley, Atkinson, Cohen, Powers, West) and scholarly databases you can directly verify vs. cite only via secondary synthesis.
+4. **Falsification Criteria:** Specify what evidence would overturn the "accidental labeling mistake" thesis—for example: (a) evidence that Carolingian authors knowingly reassigned Boethian *tonoi* names as an analytical convention rather than a translation blunder, or (b) evidence that ancient Greek "Phrygian" never denoted a single fixed diatonic scale to begin with, making "the scale the Greeks meant" a category error.
+5. **Prior Art:** Summarize the baseline scholarly account (Harold Powers, Charles Atkinson, David Cohen, Jacques Chailley, M. L. West) in 150 words or fewer before opening Phase 1.
+
+---
+
+## Phase 1: Dual-Lens Gathering
+Investigate the claim through **two distinct analytical lenses**. Within **each** lens, provide:
+- **3 to 4 Supporting Findings** (strengthening that lens's interpretation)
+- **2 to 3 Opposing or Limiting Findings** (counterexamples, textual ambiguities, or structural limits)
+- **Speculative Leads (optional, clearly quarantined):** Unconventional or early-signal angles (e.g., whether Anatolian/Phrygian folk idioms or modern Turkish *makam Kürdî* share anything beyond geography with ancient Phrygian practice).
+
+Tag every finding with:
+- **Confidence:** `high` | `med` | `low`
+- **Source Class:** `primary/empirical` | `secondary/analytical` | `anecdotal/case` | `speculative`
+- **Speculative Tag (if applicable):** `weak-signal` | `contrarian` | `x-file`
+
+### Lens A: Philological & Music-Theoretical Transmission (The "Misreading & Inversion" Lens)
+Trace the exact mechanical chain of pitch collections and labels:
+1. **Anatolia to Classical Greece:** What is the actual historical evidence connecting the Iron Age kingdom of Phrygia (Gordion, Midas, Cybele cult, *aulos* traditions) to the Greek *Phrygisti harmonia* in Plato (*Republic* III), Aristotle (*Politics* VIII), and Damon of Oa? Did the Greeks borrow an actual Phrygian scale, an instrument/style, or an ethnographic stereotype?
+2. **Hellenistic Systematization:** Map the exact interval structures of ancient Greek Phrygian across Aristoxenus, Cleonides (*Eisagoge*), and Ptolemy (*Harmonics*), distinguishing **enharmonic/chromatic/diatonic genera**, **octave species** (descending D–D), and **transposition *tonoi*** (pitch levels of the Greater Perfect System).
+3. **The Boethius → *Alia Musica* Pivot:** Inspect Boethius (*De institutione musica* IV.14–15) and the three textual layers of *Alia Musica* (late 9th c.). Pinpoint the exact step where Boethius's transposition *modi/toni/tropi* (ordered ascending from Hypodorian) were mapped onto octave species, turning ancient Greek Dorian (E–E) into medieval Phrygian (E–E) and ancient Greek Phrygian (D–D) into medieval Dorian (D–D).
+4. **Renaissance Lock-In:** Trace how Glarean's *Dodecachordon* (1547) and Zarlino's competing numbering solidified the inverted labels into modern Western theory—and whether Renaissance humanists noticed the mismatch with ancient Greek sources.
+
+### Lens B: Cultural Practice, Institutional Legitimacy & Category Mismatch (The "Not Simply a Mistake" Lens)
+Challenge the framing that this was a mere "clerical mix-up":
+1. **Incompatible Ontologies:** Were ancient Greek *harmoniai* (ethos + tuning + melodic contour + instrument), Hellenistic *tonoi* (transposition keys), medieval church *modi* (*finalis* + *ambitus* + *tenor*/reciting tone + melodic formulas), and modern equal-tempered scales ever commensurable objects? If not, does calling the shift a "labeling mistake" obscure a deeper conceptual translation?
+2. **Carolingian Syncretism vs. Error:** Examine Carolingian pedagogy (Hucbald, *Musica enchiriadis*, *Alia Musica* layers, Berno, Guido). To what extent was attaching Greek ethnic names to the four *maneriae* (*protus, deuterus, tritus, tetrardus*) a deliberate prestige-borrowing and pedagogical reconciliation of Latin Boethius with Byzantine *oktōēchos* chant, rather than simple incompetence?
+3. **Why the Label Stuck:** Analyze institutional path dependence—why, even after 16th-century humanists and 19th-century philologists exposed the divergence from Greek octave species, neither composers nor theorists reverted the names.
+
+*Self-Audit Rule:* If either lens yields zero genuine friction or counter-evidence, pause and broaden the source search before compressing.
+
+---
+
+## Phase 2: Compression and Triage
+For **each** lens independently, compress findings into:
+- **Top 2 Supporting Takeaways**
+- **Top 2 Friction Points** (real evidentiary tensions, not strawmen)
+- **1 Disconfirming Finding** (the single piece of evidence most likely to revise the original four-sentence claim)
+
+Also include a **Comparative Mapping Table** aligning:
+`Era / Source` | `Term Used` | `Conceptual Object (harmonia / tonos / octave species / church mode)` | `Direction & Interval Pattern (diatonic)` | `What Changed From Prior Stage`
+
+---
+
+## Phase 3: Cross-Lens Synthesis
+Deliver:
+1. **Sentence-by-Sentence Verdict:** Evaluate each of the four sentences in the user's original claim (`accurate`, `partially accurate / oversimplified`, or `misleading`) with a concise evidence-backed correction where needed.
+2. **Synthesized Answer:** What holds up across both Lens A and Lens B, and where the two lenses irreconcilably diverge.
+3. **Open Unknowns:** Specific historical gaps that cannot be resolved from surviving sources (e.g., actual Iron Age Phrygian musical practice before Greek commentary, or the exact authorial intent of the *Alia Musica* layers) and what archaeological or manuscript evidence would close them.
+4. **Overall Confidence:** `high` | `med` | `low`, justified strictly by primary-source coverage.
+
+---
+
+## Phase 4: Next Action and Iteration Log
+1. **Next Action:** Name one specific primary-source passage or critical study to read next to verify the highest-leverage disputed point.
+2. **Research Friction Note:** Identify where source ambiguity, terminology drift, or lack of direct manuscript access limited certainty.
+
+## Strict Constraints
+- Do not fabricate quotes, page numbers, Greek/Latin passages, or bibliography entries.
+- Keep verified primary evidence, musicological interpretation, and speculative leads strictly separated.
+- Flag explicitly if any sub-claim hits `insufficient evidence` and specify the exact next lookup required.
