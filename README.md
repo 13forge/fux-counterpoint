@@ -61,13 +61,15 @@ scope.
 ## Oracle and credits
 - J. J. Fux, *Gradus ad Parnassum* (1725).
 - Oracle corpus: [MarkGotham/species](https://github.com/MarkGotham/species),
-  scores CC0 1.0, transcription by M. Gotham and J. Wilson. Fetched at a pinned
-  commit, not copied into this repository.
+  initial transcriptions by Jay Wilson, later annotation, analysis and code by
+  Mark Gotham. Upstream licenses its code under MIT and its rendered scores
+  under CC0. Fetched at a pinned commit, not copied into this repository.
 
 ## Licence
-Copyright (c) 2026 <AUTHOR>.
+Copyright (c) 2026 Sean Everett Morin.
 
-Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/);
+the full text is in [LICENSE](LICENSE).
 Free to share and adapt with credit, for non-commercial use, and derivatives
 must use the same licence. Note that Creative Commons licences are not designed
 for software, and the non-commercial term means this is not an OSI-approved
